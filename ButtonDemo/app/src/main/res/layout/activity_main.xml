@@ -31,4 +31,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/reverse" />
+
+    <Button
+        android:id="@+id/right"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Rechts" />
+
+    <Button
+        android:id="@+id/left"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Links" />
 </LinearLayout>

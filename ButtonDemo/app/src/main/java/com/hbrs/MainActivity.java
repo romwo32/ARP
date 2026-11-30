@@ -1,3 +1,4 @@
+
 package com.hbrs;
 
 import android.Manifest;
@@ -22,14 +23,16 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
+
     private static final int DRIVE_SPEED = 1500;
     private static final int REFRESH_MS = 100;
     private static final int BLUETOOTH_PERMISSION = 1;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService connectionWorker = Executors.newSingleThreadExecutor();
+
     private ORB orb;
-    private Button connect, forward, reverse;
+    private Button connect, forward, reverse, left, right;
     private TextView status;
     private View heldButton;
 
@@ -37,14 +40,22 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+
         orb = new ORB(this);
         connect = findViewById(R.id.connect);
         forward = findViewById(R.id.forward);
         reverse = findViewById(R.id.reverse);
+        left = findViewById(R.id.left);
+        right = findViewById(R.id.right);
         status = findViewById(R.id.status);
+
         connect.setOnClickListener(v -> selectRobot());
+
         forward.setOnTouchListener(this::onDriveTouch);
         reverse.setOnTouchListener(this::onDriveTouch);
+        left.setOnTouchListener(this::onDriveTouch);
+        right.setOnTouchListener(this::onDriveTouch);
+
         setDriveEnabled(false);
     }
 
@@ -56,10 +67,12 @@ public class MainActivity extends Activity {
                 button.setKeepScreenOn(true);
                 repeatDrive.run();
                 break;
+
             case MotionEvent.ACTION_UP:
                 stopDriving();
                 button.performClick();
                 break;
+
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_POINTER_DOWN:
                 stopDriving();
@@ -68,7 +81,26 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    // Auch ein still gehaltener Finger braucht regelmäßig einen neuen ORB-Fahrbefehl.
+    // Movement functions
+
+    private void goForward() {
+        setMotorSpeed(DRIVE_SPEED);
+    }
+
+    private void goBackward() {
+        setMotorSpeed(-DRIVE_SPEED);
+    }
+
+    private void goLeft() {
+        setMotors(-DRIVE_SPEED, -DRIVE_SPEED);
+    }
+
+    private void goRight() {
+        setMotors(DRIVE_SPEED, DRIVE_SPEED);
+    }
+
+    // Repeat movement while a button is held
+
     private final Runnable repeatDrive = new Runnable() {
         @Override
         public void run() {
@@ -78,13 +110,19 @@ public class MainActivity extends Activity {
                 status.setText(R.string.disconnected);
                 return;
             }
-            setMotorSpeed(heldButton == forward ? DRIVE_SPEED : -DRIVE_SPEED);
+
+            if (heldButton == forward) goForward();
+            else if (heldButton == reverse) goBackward();
+            else if (heldButton == left) goLeft();
+            else if (heldButton == right) goRight();
+
             handler.postDelayed(this, REFRESH_MS);
         }
     };
 
     private void stopDriving() {
         if (heldButton == null) return;
+
         handler.removeCallbacks(repeatDrive);
         setMotorSpeed(0);
         heldButton.setKeepScreenOn(false);
@@ -93,42 +131,55 @@ public class MainActivity extends Activity {
     }
 
     private void setMotorSpeed(int speed) {
-        // Die Motoren sind spiegelverkehrt montiert. Beide Werte gehören in dasselbe Paket.
+        setMotors(speed, -speed);
+    }
+
+    private void setMotors(int motor1, int motor4) {
         synchronized (orb.propToORB) {
-            orb.setMotor(ORB.M1, ORB.SPEED_MODE, speed, 0);
-            orb.setMotor(ORB.M4, ORB.SPEED_MODE, -speed, 0);
+            orb.setMotor(ORB.M1, ORB.SPEED_MODE, motor1, 0);
+            orb.setMotor(ORB.M4, ORB.SPEED_MODE, motor4, 0);
         }
     }
 
     private void setDriveEnabled(boolean enabled) {
         forward.setEnabled(enabled);
         reverse.setEnabled(enabled);
+        left.setEnabled(enabled);
+        right.setEnabled(enabled);
     }
 
     private void selectRobot() {
         stopDriving();
+
         if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, BLUETOOTH_PERMISSION);
             return;
         }
+
         BluetoothManager manager = getSystemService(BluetoothManager.class);
         BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+
         if (adapter == null || !adapter.isEnabled()) {
             status.setText(R.string.bluetooth_off);
             return;
         }
+
         BluetoothDevice[] devices = adapter.getBondedDevices().toArray(new BluetoothDevice[0]);
+
         if (devices.length == 0) {
             status.setText(R.string.no_devices);
             return;
         }
+
         String[] labels = new String[devices.length];
+
         for (int i = 0; i < devices.length; i++) {
             String name = devices[i].getName();
             String address = devices[i].getAddress();
             labels[i] = name == null ? address : name + "\n" + address;
         }
+
         new AlertDialog.Builder(this)
                 .setTitle(R.string.select_robot)
                 .setItems(labels, (dialog, i) -> connectRobot(devices[i]))
@@ -138,7 +189,9 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
+
         if (request != BLUETOOTH_PERMISSION) return;
+
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             selectRobot();
         } else {
@@ -150,11 +203,15 @@ public class MainActivity extends Activity {
         setDriveEnabled(false);
         connect.setEnabled(false);
         status.setText(R.string.connecting);
+
         connectionWorker.execute(() -> {
             orb.openBT(device);
+
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
+
                 boolean connected = orb.orb_BT.isConnected();
+
                 if (connected) {
                     synchronized (orb.configToORB) {
                         orb.configMotor(ORB.M1, 144, 50, 50, 30);
@@ -162,6 +219,7 @@ public class MainActivity extends Activity {
                     }
                     setMotorSpeed(0);
                 }
+
                 setDriveEnabled(connected);
                 connect.setEnabled(true);
                 status.setText(connected ? R.string.connected : R.string.connection_failed);
