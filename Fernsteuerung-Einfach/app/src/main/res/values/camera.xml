@@ -1,6 +1,11 @@
 <resources>
     <string name="open_camera">Kamera öffnen</string>
-    <string name="camera_mode_title">Live-Kamera</string>
+    <string name="camera_original">Kamerabild</string>
+    <string name="camera_processed">Roterkennung · gelber Kreis zeigt die Mitte und Größe</string>
+    <string name="detection_waiting">Warte auf ein Kamerabild …</string>
+    <string name="detection_none">Kein Rot erkannt.</string>
+    <string name="detection_values">Rote Pixel: %1$d · X: %2$.2f · Y: %3$.2f · Radius: %4$.1f px</string>
+    <string name="detection_error">Bildverarbeitung fehlgeschlagen. Kamera schließen und erneut öffnen.</string>
     <string name="camera_starting">Kamera wird gestartet …</string>
     <string name="camera_live">Livebild aktiv · Roboter steht</string>
     <string name="camera_permission_denied">Kamerazugriff fehlt. Erlaube ihn in den Android-App-Einstellungen.</string>
