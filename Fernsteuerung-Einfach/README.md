@@ -1,6 +1,6 @@
 # ARP – Fernsteuerung mit Kamera
 
-Diese Version verbindet die einfache Steuerung mit der Kameravorschau aus `feature/camera-preview`.
+Diese Version verbindet die einfache Fahrsteuerung mit Kamerabild und Roterkennung nach der Kursvorlage.
 
 ## Öffnen und starten
 
@@ -26,13 +26,37 @@ M1 ist die linke Kette, M4 die rechte. `DRIVE_SPEED = 5100` und die bisherigen M
 
 ## Kamera
 
-**Kamera öffnen** zeigt das Livebild der Rückkamera. Dafür ist keine Bluetooth-Verbindung nötig. Beim ersten Öffnen fragt Android nach der Kamera-Berechtigung.
+**Kamera öffnen** zeigt oben das normale Kamerabild und unten das bearbeitete Bild. Dafür ist keine Bluetooth-Verbindung nötig. Beim ersten Öffnen fragt Android nach der Kamera-Berechtigung.
 
 Vor dem Wechsel stoppt die App die Fahrt und setzt beide Regler auf 50. **Zurück zur Steuerung** oder die Android-Zurück-Taste beendet die Vorschau. Die Fahrt startet danach nicht von selbst.
 
 Bei verweigerter Berechtigung oder Kamerafehler erscheint eine Meldung mit **Erneut versuchen**. Falls Android nicht erneut fragt, die Kamera-Berechtigung in den App-Einstellungen erlauben. CameraX pausiert das Kamerabild im Hintergrund.
 
-Die Kamera zeigt bisher nur ein Livebild. Ballerkennung und automatisches Fahren sind noch nicht umgesetzt.
+Rote Pixel bleiben farbig. Alle anderen Pixel werden grau. Ein gelber Kreis mit einem Kreuz markiert die Mitte und die aus der Fläche geschätzte Größe. Unter dem Bild stehen die Anzahl roter Pixel, X, Y und der Radius in Pixeln. Wird kein Rot gefunden, verschwindet die Markierung.
+
+Das ist Farberkennung für **ein rotes Objekt**, keine Erkennung der Ballform und kein ML-Modell. Mehrere rote Gegenstände werden zusammengezählt. Die Erkennung löst keine Fahrbefehle aus.
+
+## Roterkennung verstehen
+
+Lies zuerst `BildAnalyse.erkenneRot`. Dort steht die gesamte Rechnung aus dem Skript:
+
+1. `Bitmap.getPixels()` kopiert das Bild in ein Array. Der Pixel bei (x, y) steht an `y * breite + x`.
+2. Aus jedem Pixel werden R, G und B gelesen. R muss größer als G und B sein.
+3. Mit `min = Math.min(g, b)` und `unterschied = r - min` werden die drei Bedingungen geprüft:
+   - `r > V_LIMIT`
+   - `unterschied > S_LIMIT * r`
+   - `(H_DELTA / 60f) * unterschied > Math.abs(g - b)`
+4. Bei Rot werden Anzahl, x und y aufsummiert. Andere Pixel bekommen den Grauwert `255 - (r + g + b) / 8`.
+5. Mitte = Koordinatensumme / Anzahl. Radius = `sqrt(Anzahl / PI)`.
+6. `X = 2 * mitteX / breite - 1` und `Y = -2 * mitteY / hoehe + 1`. Links ist X negativ, rechts positiv. Oben ist Y positiv, unten negativ.
+
+Bei 0 roten Pixeln wird nicht dividiert und kein Kreis gezeichnet. Der Radius beschreibt die Fläche aller roten Pixel; er ist keine Entfernung in Zentimetern.
+
+Oben in `BildAnalyse.java` stehen die Startwerte: **H_DELTA = 20 Grad**, **S_LIMIT = 0,5**, **V_LIMIT = 50** (bei RGB 0–255). Diese Werte müssen eventuell an eure Beleuchtung angepasst werden.
+
+`analyze` holt das Kamerabild, ruft die Rechnung auf, schreibt die Pixel mit `setPixels` zurück und zeichnet den Kreis mit `Canvas.drawCircle`. CameraX dreht das Bild vorher aufrecht. Die Analyse läuft im Hintergrund; nur die fertige Anzeige wechselt auf den UI-Thread. `imageProxy.close()` gibt jedes Kamerabild auch bei einem Fehler wieder frei.
+
+Die normale Vorschau bleibt zum Vergleichen erhalten, bis die Erkennung auf dem Handy geprüft ist.
 
 ## Den Code lesen
 
@@ -49,6 +73,7 @@ Die Kamera zeigt bisher nur ein Livebild. Ballerkennung und automatisches Fahren
 | `anhalten` | Wiederholung beenden und Fahrt zurücksetzen. |
 | `kameraOeffnen`, `kameraStarten`, `kameraSchliessen` | Bildschirm wechseln und Berechtigung prüfen. |
 | `CameraPreviewController.java` | Rückkamera öffnen, Livebild anzeigen und Kamera freigeben. |
+| `BildAnalyse.java` | Bild einlesen, rote Pixel finden und Ergebnis zeichnen. |
 | `activity_main2.xml` | Vier Tasten und zwei Regler. |
 | `camera_preview.xml` | Kameraansicht. |
 | `ORB/` | Verbindung und Motorprotokoll aus dem Kursmaterial. |
@@ -66,12 +91,14 @@ Beide Werte werden mit `DRIVE_SPEED` multipliziert. Beispiel: Geschwindigkeit 80
 
 ## Prüfen
 
-Bei der Zusammenführung am 23. November 2026 waren APK-Build, Kompilieren der Android-Testklassen und Android Lint erfolgreich. Lint meldete 0 Fehler und 21 Warnungen, unter anderem zu älteren Bibliotheksversionen und vorhandenen UI-/ORB-Stellen. Die Gerätetests wurden dabei nicht ausgeführt.
+Stand 2. Dezember 2026: Alle 9 Pixeltests bestanden, APK gebaut und Android-Testklassen kompiliert. Android Lint: 0 Fehler und 17 Warnungen im Offline-Lauf. Die Bildverarbeitung wurde mit künstlichen Bildern getestet; ein Live-Kameratest und ein Fahrtest am Gerät stehen noch aus.
+
+Die Rechnung lässt sich mit künstlichen Bildern direkt auf dem Rechner prüfen. Dafür ist kein Emulator nötig. `BildAnalyseTest` prüft Farbgrenzen, Mittelwert, Radius, Koordinaten, Graubild, große Bilder und den Fall ohne Rot. Zusätzlich wird die Multiplikationsregel mit den ursprünglichen HSV-Formeln verglichen.
 
 Im Terminal dieses Projektordners:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug :app:compileDebugAndroidTestJavaWithJavac :app:lintDebug
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestJavaWithJavac :app:lintDebug
 ```
 
 Die APK liegt anschließend in `app/build/outputs/apk/debug/app-debug.apk`.
@@ -82,13 +109,15 @@ Die Tests in `MainActivity2TouchTest` prüfen Halten, Loslassen, Reglerwerte und
 
 Für den Test am Handy:
 
-1. Kamera ohne verbundenen Roboter öffnen, Berechtigung erlauben und Livebild prüfen.
+1. Kamera ohne verbundenen Roboter öffnen und Berechtigung erlauben. Einen roten Ball vor einen möglichst nicht roten Hintergrund halten. Unten muss Rot farbig bleiben; Kreis und Kreuz müssen am Ball liegen.
 2. Kamera schließen und erneut öffnen. Auch die Android-Zurück-Taste prüfen.
 3. Kamera-Berechtigung in den App-Einstellungen verweigern; die Fahrsteuerung muss weiterhin nutzbar sein.
 4. Jede Fahrtrichtung halten und loslassen; Regler einschließlich Geschwindigkeit 50 prüfen.
 5. Während einer Reglerfahrt die Kamera öffnen: Die Motoren müssen stoppen. Nach dem Zurückwechseln müssen beide Regler bei 50 bleiben.
 6. App in den Hintergrund schicken und wieder öffnen: keine selbstständige Fahrt.
+7. Ball nach links, rechts, oben und unten bewegen: X und Y müssen die passenden Vorzeichen haben. Ball entfernen: „Kein Rot erkannt“, kein alter Kreis.
+8. Handy hochkant und quer halten: bearbeitetes Bild und Koordinaten müssen aufrecht bleiben. Kamera mehrfach öffnen und schließen; es darf kein altes Ergebnis nachgeladen werden.
 
 Die Motorberechnung und Motorzuordnung wurden unverändert aus `Fernsteuerung-Einfach` übernommen. Ein neuer Fahr- oder Kameratest am echten Gerät wurde bei der Zusammenführung nicht ausgeführt.
 
-Grundlage der Kameravorschau: [CameraX-Dokumentation](https://developer.android.com/media/camera/camerax/preview).
+Grundlage sind die Kursblätter „Camera feature integration“ und „Image processing“ sowie die [CameraX-Dokumentation](https://developer.android.com/media/camera/camerax/analyze).

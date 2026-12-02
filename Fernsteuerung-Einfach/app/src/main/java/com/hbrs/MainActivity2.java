@@ -81,8 +81,7 @@ public class MainActivity2 extends ComponentActivity
 
         steuerung = findViewById(R.id.controls_scroll);
         kameraAnsicht = findViewById(R.id.camera_panel);
-        kamera = new CameraPreviewController(this, findViewById(R.id.camera_preview),
-                findViewById(R.id.camera_status), findViewById(R.id.camera_retry));
+        kamera = new CameraPreviewController(this);
         findViewById(R.id.open_camera).setOnClickListener(this);
         findViewById(R.id.close_camera).setOnClickListener(this);
         findViewById(R.id.camera_retry).setOnClickListener(this);
@@ -405,7 +404,7 @@ public class MainActivity2 extends ComponentActivity
     @Override
     protected void onDestroy() {
         anhalten();
-        kamera.stoppen();
+        kamera.schliessen();
         bluetoothArbeit.execute(orb::close);
         bluetoothArbeit.shutdown();
         super.onDestroy();
