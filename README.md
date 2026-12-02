@@ -7,7 +7,7 @@ Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic B
 ## Was schon funktioniert
 
 - Vier Richtungstasten: halten zum Fahren, loslassen zum Stoppen.
-- Zwei direkte Regler für Geschwindigkeit und Lenkung.
+- Joystick für Geschwindigkeit und Drehen: gedrückt halten, Loslassen stoppt.
 - Bluetooth-Verbindung zum ORB: M1 links, M4 rechts.
 - Livebild der Handykamera in einer eigenen Ansicht.
 - Rote Pixel erkennen, ihre Mitte und Fläche berechnen und im bearbeiteten Bild markieren.
@@ -30,7 +30,9 @@ Die [App-Anleitung](Fernsteuerung-Einfach/README.md) erklärt Bedienung, Code, M
 | Pfad | Inhalt |
 | --- | --- |
 | [Fernsteuerung-Einfach/](Fernsteuerung-Einfach) | Aktuelle gemeinsame App. |
-| [MainActivity2.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/MainActivity2.java) | Fahrbuttons, Regler, Bluetooth und Wechsel zur Kamera. |
+| [MainActivity2.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/MainActivity2.java) | Fahrbuttons, Joystick, Bluetooth und Wechsel zur Kamera. |
+| [DriveMixer.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/DriveMixer.java) | Joystickwerte in Geschwindigkeiten der beiden Ketten umrechnen. |
+| [DrivePadView.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/DrivePadView.java) | Joystick zeichnen. |
 | [CameraPreviewController.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/CameraPreviewController.java) | Kameravorschau öffnen und schließen. |
 | [BildAnalyse.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/BildAnalyse.java) | Pixelrechnung und Markierung des roten Objekts. |
 | `Fernsteuerung-Einfach/app/src/main/java/com/hbrs/ORB/` | Kommunikation mit dem Board. |

@@ -13,7 +13,6 @@ import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
@@ -25,8 +24,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity2 extends ComponentActivity
-        implements View.OnClickListener, View.OnTouchListener, SeekBar.OnSeekBarChangeListener {
-    private static final int DRIVE_SPEED = 5100;
+        implements View.OnClickListener, View.OnTouchListener {
+    private static final int DRIVE_SPEED = 1000;
     private static final int REFRESH_MS = 100;
     private static final int BLUETOOTH_PERMISSION = 1;
     private static final int CAMERA_PERMISSION = 2;
@@ -36,10 +35,10 @@ public class MainActivity2 extends ComponentActivity
     private final ExecutorService bluetoothArbeit = Executors.newSingleThreadExecutor();
     private ORB orb;
     private Button verbindenButton, vorwaertsButton, rueckwaertsButton, linksButton, rechtsButton;
-    private TextView statusText, tempoText, lenkText;
-    private SeekBar tempoRegler, lenkRegler;
-    private View gedrueckterButton;
-    private boolean reglerAktiv;
+    private TextView statusText;
+    private DrivePadView joystick;
+    private View aktiveSteuerung;
+    private int joystickLinks, joystickRechts;
     private View steuerung, kameraAnsicht;
     private CameraPreviewController kamera;
     private final OnBackPressedCallback kameraZurueck = new OnBackPressedCallback(false) {
@@ -61,15 +60,8 @@ public class MainActivity2 extends ComponentActivity
         linksButton = findViewById(R.id.left);
         rechtsButton = findViewById(R.id.right);
         statusText = findViewById(R.id.status);
-        // Regler
-        tempoRegler = findViewById(R.id.speed_slider);
-        lenkRegler = findViewById(R.id.steering_slider);
-        tempoText = findViewById(R.id.speed_value);
-        lenkText = findViewById(R.id.steering_value);
-
-        tempoRegler.setOnSeekBarChangeListener(this);
-        lenkRegler.setOnSeekBarChangeListener(this);
-        zeigeReglerWerte();
+        joystick = findViewById(R.id.drive_pad);
+        joystick.setOnTouchListener(this);
 
         verbindenButton.setOnClickListener(this);
         // Alle Fahrbuttons benutzen dieselbe Logik zum Halten und Loslassen.
@@ -88,7 +80,7 @@ public class MainActivity2 extends ComponentActivity
         getOnBackPressedDispatcher().addCallback(this, kameraZurueck);
     }
 
-    // Android ruft diese Methoden bei Klicks und Regleränderungen auf.
+    // Android ruft diese Methode bei Klicks auf.
     @Override
     public void onClick(View view) {
         if (view.getId() == R.id.connect) {
@@ -103,7 +95,7 @@ public class MainActivity2 extends ComponentActivity
     }
 
     private void kameraOeffnen() {
-        // Vor dem Wechsel zur Kamera die Fahrt beenden, auch bei aktiven Reglern.
+        // Vor dem Wechsel zur Kamera die Fahrt beenden, auch bei gehaltenem Joystick.
         anhalten();
         steuerung.setVisibility(View.GONE);
         kameraAnsicht.setVisibility(View.VISIBLE);
@@ -126,21 +118,6 @@ public class MainActivity2 extends ComponentActivity
         kameraZurueck.setEnabled(false);
     }
 
-    @Override
-    public void onProgressChanged(SeekBar regler, int wert, boolean vomBenutzer) {
-        zeigeReglerWerte();
-        if (vomBenutzer) {
-            reglerGeaendert();
-        }
-    }
-
-    // Loslassen verändert die eingestellte Geschwindigkeit nicht.
-    @Override
-    public void onStartTrackingTouch(SeekBar regler) {}
-
-    @Override
-    public void onStopTrackingTouch(SeekBar regler) {}
-
     // Positiv heißt: Diese Kette soll vorwärts laufen. Negativ heißt: rückwärts.
     private void vorwaerts() {
         motoren(DRIVE_SPEED, DRIVE_SPEED);
@@ -159,41 +136,21 @@ public class MainActivity2 extends ComponentActivity
         motoren(DRIVE_SPEED, -DRIVE_SPEED);
     }
 
-    private void zeigeReglerWerte() {
-        tempoText.setText(getString(R.string.speed_value, tempoRegler.getProgress(),
-                (tempoRegler.getProgress() - 50) * 2));
-        lenkText.setText(getString(R.string.steering_value, lenkRegler.getProgress()));
-    }
+    private void updatePad(MotionEvent event) {
+        if (joystick.getWidth() == 0 || joystick.getHeight() == 0) {
+            anhalten();
+            return;
+        }
+        float x = 2 * event.getX() / joystick.getWidth() - 1;
+        float y = 1 - 2 * event.getY() / joystick.getHeight();
+        joystick.setPosition(x, y);
+        int[] werte = DriveMixer.mix(x, y, DRIVE_SPEED);
+        joystickLinks = werte[0];
+        joystickRechts = werte[1];
 
-    // Jede Änderung von Hand wirkt sofort. Loslassen lässt den Reglerwert bestehen.
-    private void reglerGeaendert() {
+        // Bewegung wirkt sofort; es bleibt genau eine Wiederholung geplant.
         timer.removeCallbacks(fahrWiederholung);
-        buttonLoslassen();
-        reglerAktiv = tempoRegler.getProgress() != 50;
-        tempoRegler.setKeepScreenOn(reglerAktiv);
-        if (reglerAktiv) {
-            fahrWiederholung.run();
-        } else {
-            motoren(0, 0);
-        }
-    }
-
-    private void mitReglernFahren() {
-        // Aus 0..100 wird -1..+1. Die Mitte 50 ergibt 0.
-        float tempo = (tempoRegler.getProgress() - 50) / 50f;
-        float lenkung = (lenkRegler.getProgress() - 50) / 50f;
-        float links = tempo;
-        float rechts = tempo;
-
-        if (lenkung > 0) {
-            // Rechtskurve: rechte Kette langsamer, höchstens bis zum Stillstand.
-            rechts = tempo * (1 - lenkung);
-        } else {
-            // Linkskurve: linke Kette langsamer.
-            links = tempo * (1 + lenkung);
-        }
-
-        motoren(Math.round(DRIVE_SPEED * links), Math.round(DRIVE_SPEED * rechts));
+        fahrWiederholung.run();
     }
 
     private void motoren(int linkeKette, int rechteKette) {
@@ -206,32 +163,47 @@ public class MainActivity2 extends ComponentActivity
     }
 
     @Override
-    public boolean onTouch(View button, MotionEvent event) {
+    public boolean onTouch(View view, MotionEvent event) {
+        if (!view.isEnabled()) {
+            return false;
+        }
         switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN: // Finger drauf: sofort starten.
+            case MotionEvent.ACTION_DOWN:
                 anhalten();
-                gedrueckterButton = button;
-                button.setPressed(true);
-                button.setKeepScreenOn(true);
-                fahrWiederholung.run();
+                aktiveSteuerung = view;
+                view.setPressed(true);
+                view.setKeepScreenOn(true);
+                if (view == joystick) {
+                    // Ziehen im Joystick soll nicht die ganze Seite scrollen.
+                    view.getParent().requestDisallowInterceptTouchEvent(true);
+                    updatePad(event);
+                } else {
+                    fahrWiederholung.run();
+                }
                 break;
-            case MotionEvent.ACTION_UP: // Finger losgelassen: stoppen.
+            case MotionEvent.ACTION_MOVE:
+                if (view == joystick && aktiveSteuerung == joystick) {
+                    updatePad(event);
+                }
+                break;
+            case MotionEvent.ACTION_UP:
                 anhalten();
-                button.performClick();
+                view.performClick();
                 break;
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_POINTER_UP:
                 anhalten();
                 break;
         }
         return true;
     }
 
-    // Aktive Regler oder einen gehaltenen Button etwa alle 100 ms erneut auswerten.
+    // Auch ein still gehaltener Finger erneuert den Fahrbefehl alle 100 ms.
     private final Runnable fahrWiederholung = new Runnable() {
         @Override
         public void run() {
-            if (gedrueckterButton == null && !reglerAktiv) {
+            if (aktiveSteuerung == null) {
                 return;
             }
             if (!orb.orb_BT.isConnected()) {
@@ -241,15 +213,15 @@ public class MainActivity2 extends ComponentActivity
                 return;
             }
 
-            if (reglerAktiv) {
-                mitReglernFahren();
-            } else if (gedrueckterButton == vorwaertsButton) {
+            if (aktiveSteuerung == joystick) {
+                motoren(joystickLinks, joystickRechts);
+            } else if (aktiveSteuerung == vorwaertsButton) {
                 vorwaerts();
-            } else if (gedrueckterButton == rueckwaertsButton) {
+            } else if (aktiveSteuerung == rueckwaertsButton) {
                 rueckwaerts();
-            } else if (gedrueckterButton == linksButton) {
+            } else if (aktiveSteuerung == linksButton) {
                 linksDrehen();
-            } else if (gedrueckterButton == rechtsButton) {
+            } else if (aktiveSteuerung == rechtsButton) {
                 rechtsDrehen();
             }
 
@@ -257,26 +229,18 @@ public class MainActivity2 extends ComponentActivity
         }
     };
 
-    // Wiederholung beenden und beide Ketten auf Geschwindigkeit 0 setzen.
     private void anhalten() {
         timer.removeCallbacks(fahrWiederholung);
-        if (gedrueckterButton != null || reglerAktiv) {
+        if (aktiveSteuerung != null) {
             motoren(0, 0);
+            aktiveSteuerung.setKeepScreenOn(false);
+            aktiveSteuerung.setPressed(false);
+            aktiveSteuerung = null;
         }
-        buttonLoslassen();
-        reglerAktiv = false;
-        tempoRegler.setKeepScreenOn(false);
-        // Nach Unterbrechungen oder einem Wechsel zu den Buttons wieder neutral starten.
-        tempoRegler.setProgress(50);
-        lenkRegler.setProgress(50);
-    }
-
-    private void buttonLoslassen() {
-        if (gedrueckterButton != null) {
-            gedrueckterButton.setKeepScreenOn(false);
-            gedrueckterButton.setPressed(false);
-            gedrueckterButton = null;
-        }
+        joystickLinks = 0;
+        joystickRechts = 0;
+        joystick.setPosition(0, 0);
+        joystick.getParent().requestDisallowInterceptTouchEvent(false);
     }
 
     private void bedienungFreigeben(boolean enabled) {
@@ -284,8 +248,8 @@ public class MainActivity2 extends ComponentActivity
         rueckwaertsButton.setEnabled(enabled);
         linksButton.setEnabled(enabled);
         rechtsButton.setEnabled(enabled);
-        tempoRegler.setEnabled(enabled);
-        lenkRegler.setEnabled(enabled);
+        joystick.setEnabled(enabled);
+        joystick.invalidate();
     }
 
     // Bluetooth prüfen und bereits gekoppelte Geräte zur Auswahl anzeigen.

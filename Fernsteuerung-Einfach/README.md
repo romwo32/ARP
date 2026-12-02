@@ -13,22 +13,23 @@ Diese Version verbindet die einfache Fahrsteuerung mit Kamerabild und Roterkennu
 
 Den Roboter zuerst in den Bluetooth-Einstellungen koppeln, dann in der App **Verbinden** wählen.
 
-- **Vorwärts, Rückwärts, Links, Rechts:** gedrückt halten zum Fahren, loslassen zum Stoppen.
-- **Geschwindigkeit:** 0 = rückwärts, 50 = Stopp, 100 = vorwärts.
-- **Lenkung:** 0 = links, 50 = geradeaus, 100 = rechts.
-- Die Regler wirken sofort und behalten beim Loslassen ihren Wert.
-- Geschwindigkeit 50 stoppt beide Motoren bei jeder Lenkstellung.
-- Die Richtungstasten übernehmen beim Drücken und setzen die Regler zurück.
-- Links und Rechts drehen auf der Stelle. Mit den Reglern wird zum Lenken eine Kette langsamer.
-- Fokusverlust, Verlassen der App oder erkannter Verbindungsverlust beenden die Fahrt.
+- **Joystick:** gedrückt halten und ziehen. Oben fährt vorwärts, unten rückwärts, links/rechts lenkt.
+- Je weiter der Punkt von der Mitte weg ist, desto größer ist der Fahrbefehl.
+- Die kleine Fläche in der Mitte ist eine Ruhezone: beide Motoren stehen.
+- **Loslassen stoppt sofort** und setzt den Punkt in die Mitte.
+- Seitlich auf Höhe der Mitte drehen die Ketten gegeneinander: Der Roboter dreht auf der Stelle.
+- **Vorwärts, Rückwärts, Links, Rechts:** Die vier Tasten bleiben zusätzlich erhalten. Halten fährt, Loslassen stoppt.
+- Ein zweiter Finger, Touch-Abbruch, Fokusverlust, Verlassen der App oder erkannter Verbindungsverlust beendet die Fahrt. Danach ist eine neue Berührung nötig.
 
-M1 ist die linke Kette, M4 die rechte. `DRIVE_SPEED = 5100` und die bisherigen Motorvorzeichen bleiben erhalten. Nach einem Funkabbruch kann die App keinen Stopp mehr zuverlässig übertragen; das Verhalten des Boards muss am Roboter geprüft werden.
+Die Geschwindigkeits- und Lenkregler sind entfernt. Alle Fahrbefehle werden während des Haltens etwa alle 100 ms erneuert, auch wenn der Finger stillliegt.
+
+M1 ist die linke Kette, M4 die rechte. Die lokal eingestellte Grenze **`DRIVE_SPEED = 1000`** gilt für Joystick und Tasten. Nach einem Funkabbruch kann die App keinen Stopp mehr zuverlässig übertragen; das Verhalten des Boards muss am Roboter geprüft werden.
 
 ## Kamera
 
 **Kamera öffnen** zeigt oben das normale Kamerabild und unten das bearbeitete Bild. Dafür ist keine Bluetooth-Verbindung nötig. Beim ersten Öffnen fragt Android nach der Kamera-Berechtigung.
 
-Vor dem Wechsel stoppt die App die Fahrt und setzt beide Regler auf 50. **Zurück zur Steuerung** oder die Android-Zurück-Taste beendet die Vorschau. Die Fahrt startet danach nicht von selbst.
+Vor dem Wechsel stoppt die App die Fahrt und setzt den Joystick in die Mitte. **Zurück zur Steuerung** oder die Android-Zurück-Taste beendet die Vorschau. Die Fahrt startet danach nicht von selbst.
 
 Bei verweigerter Berechtigung oder Kamerafehler erscheint eine Meldung mit **Erneut versuchen**. Falls Android nicht erneut fragt, die Kamera-Berechtigung in den App-Einstellungen erlauben. CameraX pausiert das Kamerabild im Hintergrund.
 
@@ -64,36 +65,57 @@ Die normale Vorschau bleibt zum Vergleichen erhalten, bis die Erkennung auf dem 
 | --- | --- |
 | `MainActivity2.java` | Bedienung, Bluetooth und Fahrbefehle. |
 | `onClick` | Verbinden oder Kamera öffnen/schließen. |
-| `onTouch` | Gedrückte Fahrbuttons und Loslassen behandeln. |
-| `onProgressChanged` | Auf Regleränderungen reagieren. |
+| `onTouch` | Drücken, Ziehen und Loslassen bei Joystick und Tasten behandeln. |
 | `vorwaerts`, `rueckwaerts`, `linksDrehen`, `rechtsDrehen` | Jeweils eine Fahrtrichtung setzen. |
-| `mitReglernFahren` | Werte für beide Ketten berechnen. |
+| `updatePad` | Berührungsposition in X/Y umrechnen und den Fahrbefehl aktualisieren. |
+| `DriveMixer.java` | Ruhezone, linke/rechte Kette und gemeinsame Geschwindigkeitsbegrenzung berechnen. |
+| `DrivePadView.java` | Hintergrund, Achsen und Punkt des Joysticks zeichnen. |
 | `motoren` | Die Werte an die ORB-Bibliothek übergeben. |
 | `fahrWiederholung` | Etwa alle 100 ms den aktiven Fahrbefehl erneuern. |
 | `anhalten` | Wiederholung beenden und Fahrt zurücksetzen. |
 | `kameraOeffnen`, `kameraStarten`, `kameraSchliessen` | Bildschirm wechseln und Berechtigung prüfen. |
 | `CameraPreviewController.java` | Rückkamera öffnen, Livebild anzeigen und Kamera freigeben. |
 | `BildAnalyse.java` | Bild einlesen, rote Pixel finden und Ergebnis zeichnen. |
-| `activity_main2.xml` | Vier Tasten und zwei Regler. |
+| `activity_main2.xml` | Joystick und vier Richtungstasten. |
 | `camera_preview.xml` | Kameraansicht. |
 | `ORB/` | Verbindung und Motorprotokoll aus dem Kursmaterial. |
 
 Es gibt keine zusätzliche RobotController-Schicht. Die Fahrfunktionen stehen weiterhin direkt in der Activity. Die Kamera hat eine eigene Klasse, weil sie eine andere Aufgabe erfüllt.
 
-## Die Rechnung
+## Die Joystick-Rechnung
 
-`(Reglerwert - 50) / 50f` ergibt einen Faktor von −1 bis +1.
+`updatePad` rechnet die Berührungsposition um:
 
-- Rechtskurve: links = Tempo, rechts = Tempo × (1 − Lenkung).
-- Linkskurve: links = Tempo × (1 + Lenkung), rechts = Tempo.
+```java
+x = 2 * touchX / width - 1;
+y = 1 - 2 * touchY / height;
+```
 
-Beide Werte werden mit `DRIVE_SPEED` multipliziert. Beispiel: Geschwindigkeit 80 und Lenkung 75 ergeben links 60 Prozent und rechts 30 Prozent. Bei voller Lenkung steht die innere Kette. Im Stand führt der Lenkregler allein zu keiner Bewegung.
+Die Mitte ist (0, 0), oben ist y = +1, rechts ist x = +1. Vor dem Teilen wird geprüft, ob Breite und Höhe größer als null sind.
+
+`DriveMixer.axis` begrenzt auf −1 bis +1. Bis einschließlich 0,08 gilt die Ruhezone. Außerhalb wird `(Betrag - 0.08) / 0.92` gerechnet und das Vorzeichen wieder eingesetzt. Aus 0,54 wird beispielsweise 0,5.
+
+`DriveMixer.mix` mischt beide Achsen:
+
+```java
+left = forward + turn;
+right = forward - turn;
+scale = max(1, abs(left), abs(right));
+```
+
+Beide Werte werden durch denselben `scale` geteilt und mit `DRIVE_SPEED` multipliziert. So bleibt ihr Verhältnis erhalten und keine Kette überschreitet die eingestellte Grenze.
+
+Beispiel: Nach der Ruhezone ergeben vorwärts 0,6 und drehen 0,2 links 800 und rechts 400. `motoren` berücksichtigt die Montage: **M1 = −800, M4 = +400**.
+
+Bei Rechtsdrehung wird die linke Kette schneller als die rechte. Die Drehvorgabe gilt auch beim Rückwärtsfahren. Anders als bei der früheren Reglersteuerung dürfen die Ketten gegeneinander laufen.
+
+`DrivePadView` zeichnet nur. Die Activity verarbeitet die Berührung. Beim Ziehen verhindert sie, dass die ScrollView den Joystick übernimmt. Jeder neue Bewegungswert entfernt den bisher geplanten Timer-Aufruf und plant genau eine neue Wiederholung. Beim Loslassen wird diese gelöscht und ein Stoppbefehl gesetzt.
 
 ## Prüfen
 
-Stand 2. Dezember 2026: Alle 9 Pixeltests bestanden, APK gebaut und Android-Testklassen kompiliert. Android Lint: 0 Fehler und 17 Warnungen im Offline-Lauf. Die Bildverarbeitung wurde mit künstlichen Bildern getestet; ein Live-Kameratest und ein Fahrtest am Gerät stehen noch aus.
+Stand 2. Dezember 2026: Alle 15 lokalen Tests bestanden (9 Pixeltests und 6 Joysticktests). APK und Android-Testklassen gebaut. Android Lint: 0 Fehler und 15 Warnungen im Offline-Lauf. Die Touch-Tests wurden nur kompiliert; ein Live-Kameratest und ein Fahrtest am Gerät stehen noch aus.
 
-Die Rechnung lässt sich mit künstlichen Bildern direkt auf dem Rechner prüfen. Dafür ist kein Emulator nötig. `BildAnalyseTest` prüft Farbgrenzen, Mittelwert, Radius, Koordinaten, Graubild, große Bilder und den Fall ohne Rot. Zusätzlich wird die Multiplikationsregel mit den ursprünglichen HSV-Formeln verglichen.
+Die Rechnungen lassen sich direkt auf dem Rechner prüfen. Dafür ist kein Emulator nötig. `BildAnalyseTest` prüft Farbgrenzen, Mittelwert, Radius, Koordinaten, Graubild, große Bilder und den Fall ohne Rot. Zusätzlich wird die Multiplikationsregel mit den ursprünglichen HSV-Formeln verglichen. `DriveMixerTest` prüft Ruhezone, Richtungen, Ecken, Rückwärtsfahrt, Verhältnis und Geschwindigkeitsgrenze.
 
 Im Terminal dieses Projektordners:
 
@@ -103,7 +125,7 @@ Im Terminal dieses Projektordners:
 
 Die APK liegt anschließend in `app/build/outputs/apk/debug/app-debug.apk`.
 
-Die Tests in `MainActivity2TouchTest` prüfen Halten, Loslassen, Reglerwerte und Unterbrechungen mit simulierter Bluetooth-Verbindung. Zwei zusätzliche Tests prüfen, dass der Wechsel zur Kamera sowohl eine Reglerfahrt als auch einen gehaltenen Fahrbutton beendet und die Rückkehr keine Fahrt startet. Die Tests benötigen ein Android-Gerät; das bloße Kompilieren führt sie nicht aus.
+Die Tests in `MainActivity2TouchTest` prüfen Halten, Loslassen, Ziehen ohne Scrollen, Motorzuordnung, Ruhezone, Zweifinger-Abbruch und Unterbrechungen mit simulierter Bluetooth-Verbindung. Die Kameratests prüfen, dass der Wechsel sowohl eine Joystickfahrt als auch einen gehaltenen Fahrbutton beendet und die Rückkehr keine Fahrt startet. Die Tests benötigen ein Android-Gerät; das bloße Kompilieren führt sie nicht aus.
 
 `DriveTouchTest` gehört zum alten Stand und verwendet dortige feste Motorwerte.
 
@@ -112,12 +134,12 @@ Für den Test am Handy:
 1. Kamera ohne verbundenen Roboter öffnen und Berechtigung erlauben. Einen roten Ball vor einen möglichst nicht roten Hintergrund halten. Unten muss Rot farbig bleiben; Kreis und Kreuz müssen am Ball liegen.
 2. Kamera schließen und erneut öffnen. Auch die Android-Zurück-Taste prüfen.
 3. Kamera-Berechtigung in den App-Einstellungen verweigern; die Fahrsteuerung muss weiterhin nutzbar sein.
-4. Jede Fahrtrichtung halten und loslassen; Regler einschließlich Geschwindigkeit 50 prüfen.
-5. Während einer Reglerfahrt die Kamera öffnen: Die Motoren müssen stoppen. Nach dem Zurückwechseln müssen beide Regler bei 50 bleiben.
+4. Joystick zehn Sekunden oben still halten: Der Roboter muss weiterfahren. Loslassen: Stopp. Auch Rückwärtsfahrt, seitliches Drehen und die vier Tasten prüfen.
+5. Im Joystick ziehen: Die Seite darf dabei nicht scrollen. Einen zweiten Finger aufsetzen: Stopp. Kamera öffnen und wieder schließen: Der Joystick muss in der Mitte stehen.
 6. App in den Hintergrund schicken und wieder öffnen: keine selbstständige Fahrt.
 7. Ball nach links, rechts, oben und unten bewegen: X und Y müssen die passenden Vorzeichen haben. Ball entfernen: „Kein Rot erkannt“, kein alter Kreis.
 8. Handy hochkant und quer halten: bearbeitetes Bild und Koordinaten müssen aufrecht bleiben. Kamera mehrfach öffnen und schließen; es darf kein altes Ergebnis nachgeladen werden.
 
-Die Motorberechnung und Motorzuordnung wurden unverändert aus `Fernsteuerung-Einfach` übernommen. Ein neuer Fahr- oder Kameratest am echten Gerät wurde bei der Zusammenführung nicht ausgeführt.
+Die Motorzuordnung und Fahrbuttons bleiben erhalten. Die Joystickmischung ersetzt die Reglerberechnung. Ein neuer Fahr- oder Kameratest am echten Gerät wurde nicht ausgeführt.
 
 Grundlage sind die Kursblätter „Camera feature integration“ und „Image processing“ sowie die [CameraX-Dokumentation](https://developer.android.com/media/camera/camerax/analyze).
