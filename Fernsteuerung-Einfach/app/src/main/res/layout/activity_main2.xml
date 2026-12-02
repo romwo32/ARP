@@ -36,6 +36,25 @@
                 android:layout_height="wrap_content"
                 android:text="@string/open_camera" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/pad_title" />
+
+            <com.hbrs.DrivePadView
+                android:id="@+id/drive_pad"
+                android:layout_width="match_parent"
+                android:layout_height="260dp"
+                android:layout_marginTop="8dp"
+                android:contentDescription="@string/pad_description" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/pad_hint" />
+
             <Button
                 android:id="@+id/forward"
                 android:layout_width="match_parent"
@@ -64,50 +83,6 @@
                 android:minHeight="64dp"
                 android:text="@string/turn_right" />
 
-            <TextView
-                android:id="@+id/speed_value"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:labelFor="@id/speed_slider" />
-
-            <SeekBar
-                android:id="@+id/speed_slider"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:max="100"
-                android:progress="50"
-                android:contentDescription="@string/speed_description" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/speed_hint" />
-
-            <TextView
-                android:id="@+id/steering_value"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:labelFor="@id/steering_slider" />
-
-            <SeekBar
-                android:id="@+id/steering_slider"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:max="100"
-                android:progress="50"
-                android:contentDescription="@string/steering_description" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/steering_hint" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/slider_drive_hint" />
         </LinearLayout>
     </ScrollView>
 

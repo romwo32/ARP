@@ -8,7 +8,6 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
-import android.widget.SeekBar;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -38,7 +37,7 @@ public class MainActivity2TouchTest {
     private View reverse;
     private View left;
     private View right;
-    private SeekBar tempoRegler, lenkRegler;
+    private DrivePadView pad;
     private int driveSpeed;
     private volatile boolean connected = true;
     private long downTime;
@@ -53,8 +52,7 @@ public class MainActivity2TouchTest {
         reverse = activity.findViewById(R.id.reverse);
         left = activity.findViewById(R.id.left);
         right = activity.findViewById(R.id.right);
-        tempoRegler = activity.findViewById(R.id.speed_slider);
-        lenkRegler = activity.findViewById(R.id.steering_slider);
+        pad = activity.findViewById(R.id.drive_pad);
         Field speedField = MainActivity2.class.getDeclaredField("DRIVE_SPEED");
         speedField.setAccessible(true);
         driveSpeed = speedField.getInt(null);
@@ -62,8 +60,7 @@ public class MainActivity2TouchTest {
             assertFalse("Vor dem Verbinden sind alle Fahrbuttons gesperrt", button.isEnabled());
         }
 
-        assertFalse("Tempo vor der Verbindung gesperrt", tempoRegler.isEnabled());
-        assertFalse("Lenkung vor der Verbindung gesperrt", lenkRegler.isEnabled());
+        assertFalse("Joystick vor der Verbindung gesperrt", pad.isEnabled());
 
         // Der Test liest die ORB-Pakete selbst, deshalb zuerst den Sendethread beenden.
         Field orbField = MainActivity2.class.getDeclaredField("orb");
@@ -91,8 +88,7 @@ public class MainActivity2TouchTest {
             reverse.setEnabled(true);
             left.setEnabled(true);
             right.setEnabled(true);
-            tempoRegler.setEnabled(true);
-            lenkRegler.setEnabled(true);
+            pad.setEnabled(true);
         });
     }
 
@@ -128,30 +124,7 @@ public class MainActivity2TouchTest {
     public void secondFingerStopsDriving() {
         touch(left, MotionEvent.ACTION_DOWN);
         expectMotorCommand(driveSpeed, driveSpeed);
-        instrumentation.runOnMainSync(() -> {
-            MotionEvent.PointerProperties[] fingers = new MotionEvent.PointerProperties[2];
-            MotionEvent.PointerCoords[] positions = new MotionEvent.PointerCoords[2];
-            int[] location = new int[2];
-            left.getLocationInWindow(location);
-            for (int i = 0; i < 2; i++) {
-                fingers[i] = new MotionEvent.PointerProperties();
-                fingers[i].id = i;
-                fingers[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
-                positions[i] = new MotionEvent.PointerCoords();
-                positions[i].x = location[0] + left.getWidth() / 2f + i * 10;
-                positions[i].y = location[1] + left.getHeight() / 2f;
-                positions[i].pressure = 1;
-                positions[i].size = 1;
-            }
-            MotionEvent event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(),
-                    MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
-                    2, fingers, positions, 0, 0, 1, 1, 0, 0, 0, 0);
-            try {
-                activity.dispatchTouchEvent(event);
-            } finally {
-                event.recycle();
-            }
-        });
+        secondFinger(left);
         expectStopped();
     }
 
@@ -197,133 +170,161 @@ public class MainActivity2TouchTest {
     }
 
     @Test
-    public void programmaticSliderChangesDoNotStartDriving() {
-        assertEquals(50, tempoRegler.getProgress());
-        assertEquals(50, lenkRegler.getProgress());
-        instrumentation.runOnMainSync(() -> {
-            tempoRegler.setProgress(100);
-            lenkRegler.setProgress(0);
-        });
+    public void drawingThePadDoesNotStartDriving() {
+        instrumentation.runOnMainSync(() -> pad.setPosition(1, 1));
         expectNoMoreCommands();
     }
 
     @Test
-    public void slidersKeepSendingAfterFingerIsReleased() {
-        setSliders(80, 75); // Echte Touch-Ereignisse einschließlich Loslassen.
+    public void stationaryPadTouchKeepsSendingUntilReleased() {
+        startPad(0, 1);
         long start = SystemClock.uptimeMillis();
         do {
-            expectMotorCommand(-Math.round(driveSpeed * 0.6f), Math.round(driveSpeed * 0.3f));
+            expectMotorCommand(-driveSpeed, driveSpeed);
         } while (SystemClock.uptimeMillis() - start < HOLD_MS);
-        setSlider(tempoRegler, 50);
+        padTouch(MotionEvent.ACTION_UP, 0, 1);
+        expectStopped();
+        assertPadReleased();
+    }
+
+    @Test
+    public void draggingChangesDirectionWithoutScrolling() {
+        startPad(0, 1);
+        expectMotorCommand(-driveSpeed, driveSpeed);
+        final int[] scrollY = new int[1];
+        instrumentation.runOnMainSync(() -> scrollY[0] =
+                activity.findViewById(R.id.controls_scroll).getScrollY());
+        padTouch(MotionEvent.ACTION_MOVE, 1, 0);
+        expectMotorCommand(-driveSpeed, -driveSpeed);
+        padTouch(MotionEvent.ACTION_MOVE, 0, -1);
+        expectMotorCommand(driveSpeed, -driveSpeed);
+        instrumentation.runOnMainSync(() -> assertEquals(scrollY[0],
+                activity.findViewById(R.id.controls_scroll).getScrollY()));
+        padTouch(MotionEvent.ACTION_UP, 0, -1);
         expectStopped();
     }
 
     @Test
-    public void steeringUpdatesWhileDriving() {
-        setSliders(80, 50);
-        expectMotorCommand(-Math.round(driveSpeed * 0.6f), Math.round(driveSpeed * 0.6f));
-        setSlider(lenkRegler, 75);
-        expectMotorCommand(-Math.round(driveSpeed * 0.6f), Math.round(driveSpeed * 0.3f));
-        setSlider(tempoRegler, 50);
+    public void padCornersUseTheCorrectMotorMapping() {
+        startPad(1, 1);
+        expectMotorCommand(-driveSpeed, 0);
+        padTouch(MotionEvent.ACTION_MOVE, -1, 1);
+        expectMotorCommand(0, driveSpeed);
+        padTouch(MotionEvent.ACTION_MOVE, 1, -1);
+        expectMotorCommand(0, -driveSpeed);
+        padTouch(MotionEvent.ACTION_MOVE, -1, -1);
+        expectMotorCommand(driveSpeed, 0);
+        padTouch(MotionEvent.ACTION_UP, -1, -1);
         expectStopped();
-        setSlider(lenkRegler, 100);
-        expectStopped(); // Auch volle Lenkung kann bei Tempo 50 keine Fahrt auslösen.
     }
 
     @Test
-    public void sliderCombinationsProduceExpectedMotorSpeeds() {
-        // Tempo-Regler, Lenk-Regler, linke Kette in %, rechte Kette in %.
-        int[][] cases = {
-                {0, 0, 0, -100}, {0, 25, -50, -100}, {0, 50, -100, -100},
-                {0, 75, -100, -50}, {0, 100, -100, 0},
-                {25, 0, 0, -50}, {25, 25, -25, -50}, {25, 50, -50, -50},
-                {25, 75, -50, -25}, {25, 100, -50, 0},
-                {50, 0, 0, 0}, {50, 25, 0, 0}, {50, 50, 0, 0},
-                {50, 75, 0, 0}, {50, 100, 0, 0},
-                {75, 0, 0, 50}, {75, 25, 25, 50}, {75, 50, 50, 50},
-                {75, 75, 50, 25}, {75, 100, 50, 0},
-                {100, 0, 0, 100}, {100, 25, 50, 100}, {100, 50, 100, 100},
-                {100, 75, 100, 50}, {100, 100, 100, 0}
-        };
-        for (int[] values : cases) {
-            setSliders(values[0], values[1]);
-            expectMotorCommand(-Math.round(driveSpeed * values[2] / 100f),
-                    Math.round(driveSpeed * values[3] / 100f));
-            if (values[0] == 50) {
-                expectNoMoreCommands();
-            } else {
-                setSlider(tempoRegler, 50);
-                expectStopped();
-            }
-        }
+    public void centerAndDeadZoneSendZeroWhileHeld() {
+        startPad(0.04f, -0.04f);
+        expectMotorCommand(0, 0);
+        padTouch(MotionEvent.ACTION_MOVE, 0, 1);
+        expectMotorCommand(-driveSpeed, driveSpeed);
+        padTouch(MotionEvent.ACTION_MOVE, 0, 0);
+        expectMotorCommand(0, 0);
+        padTouch(MotionEvent.ACTION_UP, 0, 0);
+        expectStopped();
     }
 
     @Test
-    public void pausingResetsSlidersAndResumingDoesNotRestart() {
-        setSliders(80, 75);
-        expectMotorCommand(-Math.round(driveSpeed * 0.6f), Math.round(driveSpeed * 0.3f));
+    public void draggingOutsideThePadClampsSpeeds() {
+        startPad(0, 1);
+        padTouch(MotionEvent.ACTION_MOVE, 2, 2);
+        expectMotorCommand(-driveSpeed, 0);
+        padTouch(MotionEvent.ACTION_UP, 2, 2);
+        expectStopped();
+    }
+
+    @Test
+    public void cancelledPadTouchCannotRestartOnMove() {
+        startPad(0, 1);
+        expectMotorCommand(-driveSpeed, driveSpeed);
+        padTouch(MotionEvent.ACTION_CANCEL, 0, 1);
+        expectStopped();
+        padTouch(MotionEvent.ACTION_MOVE, 1, 1);
+        expectNoMoreCommands();
+        assertPadReleased();
+    }
+
+    @Test
+    public void pausingStopsPadAndResumingDoesNotRestart() {
+        startPad(0, 1);
+        expectMotorCommand(-driveSpeed, driveSpeed);
         instrumentation.runOnMainSync(() -> instrumentation.callActivityOnPause(activity));
         expectStopped();
-        assertSlidersNeutral();
+        assertPadReleased();
         instrumentation.runOnMainSync(() -> instrumentation.callActivityOnResume(activity));
+        padTouch(MotionEvent.ACTION_MOVE, 0, 1);
         expectNoMoreCommands();
     }
 
     @Test
-    public void focusLossResetsSliderDriving() {
-        setSliders(100, 50);
-        expectMotorCommand(-driveSpeed, driveSpeed);
+    public void focusLossStopsPadUntilANewTouch() {
+        startPad(1, 0);
+        expectMotorCommand(-driveSpeed, -driveSpeed);
         instrumentation.runOnMainSync(() -> activity.onWindowFocusChanged(false));
         expectStopped();
-        assertSlidersNeutral();
+        assertPadReleased();
         instrumentation.runOnMainSync(() -> activity.onWindowFocusChanged(true));
+        padTouch(MotionEvent.ACTION_MOVE, 1, 0);
         expectNoMoreCommands();
     }
 
     @Test
-    public void connectionLossStopsAndDisablesSliderDriving() {
-        setSliders(0, 50);
+    public void connectionLossStopsAndDisablesPad() {
+        startPad(0, -1);
         expectMotorCommand(driveSpeed, -driveSpeed);
         instrumentation.runOnMainSync(() -> {
             connected = false;
             nextPacket();
         });
         expectStopped();
-        assertSlidersNeutral();
-        instrumentation.runOnMainSync(() -> {
-            assertFalse(tempoRegler.isEnabled());
-            assertFalse(lenkRegler.isEnabled());
-        });
+        assertPadReleased();
+        instrumentation.runOnMainSync(() -> assertFalse(pad.isEnabled()));
     }
 
     @Test
-    public void directionButtonReplacesSliderDriving() {
-        setSliders(80, 75);
-        expectMotorCommand(-Math.round(driveSpeed * 0.6f), Math.round(driveSpeed * 0.3f));
+    public void directionButtonReplacesPadDriving() {
+        startPad(0, 1);
+        expectMotorCommand(-driveSpeed, driveSpeed);
         touch(left, MotionEvent.ACTION_DOWN);
         expectMotorCommand(driveSpeed, driveSpeed);
-        assertSlidersNeutral();
+        assertPadReleased();
         touch(left, MotionEvent.ACTION_UP);
         expectStopped();
     }
 
-    private void assertSlidersNeutral() {
+    @Test
+    public void secondFingerStopsPadUntilANewTouch() {
+        startPad(0, 1);
+        expectMotorCommand(-driveSpeed, driveSpeed);
+        secondFinger(pad);
+        expectStopped();
+        padTouch(MotionEvent.ACTION_MOVE, 0, 1);
+        expectNoMoreCommands();
+        assertPadReleased();
+    }
+
+    private void assertPadReleased() {
         instrumentation.runOnMainSync(() -> {
-            assertEquals(50, tempoRegler.getProgress());
-            assertEquals(50, lenkRegler.getProgress());
-            assertFalse(tempoRegler.getKeepScreenOn());
+            assertFalse(pad.isPressed());
+            assertFalse(pad.getKeepScreenOn());
         });
     }
 
     @Test
-    public void openingCameraStopsSlidersAndClosingDoesNotRestart() {
+    public void openingCameraStopsPadAndClosingDoesNotRestart() {
         allowCamera();
-        setSliders(80, 75);
-        expectMotorCommand(-Math.round(driveSpeed * 0.6f), Math.round(driveSpeed * 0.3f));
+        startPad(0, 1);
+        expectMotorCommand(-driveSpeed, driveSpeed);
 
         instrumentation.runOnMainSync(() -> activity.findViewById(R.id.open_camera).performClick());
         expectStopped();
-        assertSlidersNeutral();
+        assertPadReleased();
         assertCameraVisible(true);
 
         instrumentation.runOnMainSync(() -> activity.findViewById(R.id.close_camera).performClick());
@@ -361,33 +362,55 @@ public class MainActivity2TouchTest {
         });
     }
 
-    private void setSliders(int tempo, int lenkung) {
-        setSlider(lenkRegler, lenkung);
-        setSlider(tempoRegler, tempo);
+    private void secondFinger(View view) {
+        instrumentation.runOnMainSync(() -> {
+            MotionEvent.PointerProperties[] fingers = new MotionEvent.PointerProperties[2];
+            MotionEvent.PointerCoords[] positions = new MotionEvent.PointerCoords[2];
+            int[] location = new int[2];
+            view.getLocationInWindow(location);
+            for (int i = 0; i < 2; i++) {
+                fingers[i] = new MotionEvent.PointerProperties();
+                fingers[i].id = i;
+                fingers[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+                positions[i] = new MotionEvent.PointerCoords();
+                positions[i].x = location[0] + view.getWidth() / 2f + i * 10;
+                positions[i].y = location[1] + view.getHeight() / 2f;
+                positions[i].pressure = 1;
+                positions[i].size = 1;
+            }
+            MotionEvent event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(),
+                    MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                    2, fingers, positions, 0, 0, 1, 1, 0, 0, 0, 0);
+            try {
+                activity.dispatchTouchEvent(event);
+            } finally {
+                event.recycle();
+            }
+        });
     }
 
-    private void setSlider(SeekBar slider, int progress) {
-        instrumentation.runOnMainSync(() -> slider.requestRectangleOnScreen(
-                new Rect(0, 0, slider.getWidth(), slider.getHeight()), true));
+    private void startPad(float x, float y) {
+        instrumentation.runOnMainSync(() -> pad.requestRectangleOnScreen(
+                new Rect(0, 0, pad.getWidth(), pad.getHeight()), true));
         instrumentation.waitForIdleSync();
+        padTouch(MotionEvent.ACTION_DOWN, 0, 0);
+        padTouch(MotionEvent.ACTION_MOVE, x, y);
+    }
+
+    private void padTouch(int action, float x, float y) {
         instrumentation.runOnMainSync(() -> {
+            long now = SystemClock.uptimeMillis();
+            if (action == MotionEvent.ACTION_DOWN) downTime = now;
             int[] position = new int[2];
-            slider.getLocationInWindow(position);
-            float x = position[0] + slider.getPaddingLeft()
-                    + (slider.getWidth() - slider.getPaddingLeft() - slider.getPaddingRight())
-                    * progress / 100f;
-            float y = position[1] + slider.getHeight() / 2f;
-            long down = SystemClock.uptimeMillis();
-            for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-                MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(),
-                        action, x, y, 0);
-                try {
-                    activity.dispatchTouchEvent(event);
-                } finally {
-                    event.recycle();
-                }
+            pad.getLocationInWindow(position);
+            MotionEvent event = MotionEvent.obtain(downTime, now, action,
+                    position[0] + (x + 1) * pad.getWidth() / 2f,
+                    position[1] + (1 - y) * pad.getHeight() / 2f, 0);
+            try {
+                activity.dispatchTouchEvent(event);
+            } finally {
+                event.recycle();
             }
-            assertEquals("Regler durch Berührung eingestellt", progress, slider.getProgress());
         });
     }
 
