@@ -14,6 +14,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Switch;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
@@ -27,6 +28,9 @@ public class MainActivity2 extends ComponentActivity
         implements View.OnClickListener, View.OnTouchListener {
     private static final int DRIVE_SPEED = 1000;
     private static final int REFRESH_MS = 100;
+    private static final int DREH_SPEED = 200;
+    private static final float MITTE_TOLERANZ = 0.1f;
+    private static final int BALL_TIMEOUT_MS = 500;
     private static final int BLUETOOTH_PERMISSION = 1;
     private static final int CAMERA_PERMISSION = 2;
 
@@ -41,6 +45,15 @@ public class MainActivity2 extends ComponentActivity
     private int joystickLinks, joystickRechts;
     private View steuerung, kameraAnsicht;
     private CameraPreviewController kamera;
+    private Switch ausrichtenSchalter;
+    private boolean ausrichtungAktiv, kameraBildDa;
+
+    // Bleiben neue Bilder aus, stoppen und den Modus ausschalten.
+    private final Runnable ballTimeout = () -> {
+        kameraBildDa = false;
+        ausrichtenSchalter.setEnabled(false);
+        anhalten();
+    };
     private final OnBackPressedCallback kameraZurueck = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
@@ -61,6 +74,8 @@ public class MainActivity2 extends ComponentActivity
         rechtsButton = findViewById(R.id.right);
         statusText = findViewById(R.id.status);
         joystick = findViewById(R.id.drive_pad);
+        ausrichtenSchalter = findViewById(R.id.align_ball);
+        ausrichtenSchalter.setOnCheckedChangeListener((button, aktiv) -> ausrichtungUmschalten(aktiv));
         joystick.setOnTouchListener(this);
 
         verbindenButton.setOnClickListener(this);
@@ -73,7 +88,7 @@ public class MainActivity2 extends ComponentActivity
 
         steuerung = findViewById(R.id.controls_scroll);
         kameraAnsicht = findViewById(R.id.camera_panel);
-        kamera = new CameraPreviewController(this);
+        kamera = new CameraPreviewController(this, this::ballAusrichten);
         findViewById(R.id.open_camera).setOnClickListener(this);
         findViewById(R.id.close_camera).setOnClickListener(this);
         findViewById(R.id.camera_retry).setOnClickListener(this);
@@ -104,6 +119,9 @@ public class MainActivity2 extends ComponentActivity
     }
 
     private void kameraStarten() {
+        anhalten();
+        kameraBildDa = false;
+        ausrichtenSchalter.setEnabled(false);
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             kamera.starten();
         } else {
@@ -112,10 +130,53 @@ public class MainActivity2 extends ComponentActivity
     }
 
     private void kameraSchliessen() {
+        anhalten();
+        kameraBildDa = false;
+        ausrichtenSchalter.setEnabled(false);
         kamera.stoppen();
         kameraAnsicht.setVisibility(View.GONE);
         steuerung.setVisibility(View.VISIBLE);
         kameraZurueck.setEnabled(false);
+    }
+
+    private void ausrichtungUmschalten(boolean aktiv) {
+        if (aktiv == ausrichtungAktiv) return;
+        if (!aktiv || !kameraBildDa || !orb.orb_BT.isConnected()
+                || kameraAnsicht.getVisibility() != View.VISIBLE || !hasWindowFocus()) {
+            anhalten();
+            return;
+        }
+        ausrichtungAktiv = true;
+        ausrichtenSchalter.setKeepScreenOn(true);
+        motoren(0, 0); // Erst ein neues Kamerabild darf eine Drehung ausloesen.
+        timer.postDelayed(ballTimeout, BALL_TIMEOUT_MS);
+    }
+
+    // Wird fuer jedes ausgewertete Kamerabild auf dem UI-Thread aufgerufen.
+    private void ballAusrichten(boolean ballGefunden, float x) {
+        if (kameraAnsicht.getVisibility() != View.VISIBLE) return;
+        kameraBildDa = true;
+        boolean verbunden = orb.orb_BT.isConnected();
+        ausrichtenSchalter.setEnabled(verbunden);
+        if (!ausrichtungAktiv) return;
+        if (!verbunden) {
+            anhalten();
+            bedienungFreigeben(false);
+            statusText.setText(R.string.disconnected);
+            return;
+        }
+        timer.removeCallbacks(ballTimeout);
+        timer.postDelayed(ballTimeout, BALL_TIMEOUT_MS);
+
+        if (!ballGefunden) {
+            motoren(0, 0);
+        } else if (x < -MITTE_TOLERANZ) {
+            motoren(-DREH_SPEED, DREH_SPEED);
+        } else if (x > MITTE_TOLERANZ) {
+            motoren(DREH_SPEED, -DREH_SPEED);
+        } else {
+            motoren(0, 0);
+        }
     }
 
     // Positiv heißt: Diese Kette soll vorwärts laufen. Negativ heißt: rückwärts.
@@ -231,8 +292,12 @@ public class MainActivity2 extends ComponentActivity
 
     private void anhalten() {
         timer.removeCallbacks(fahrWiederholung);
+        timer.removeCallbacks(ballTimeout);
+        if (aktiveSteuerung != null || ausrichtungAktiv) motoren(0, 0);
+        ausrichtungAktiv = false;
+        ausrichtenSchalter.setChecked(false);
+        ausrichtenSchalter.setKeepScreenOn(false);
         if (aktiveSteuerung != null) {
-            motoren(0, 0);
             aktiveSteuerung.setKeepScreenOn(false);
             aktiveSteuerung.setPressed(false);
             aktiveSteuerung = null;
@@ -250,6 +315,7 @@ public class MainActivity2 extends ComponentActivity
         rechtsButton.setEnabled(enabled);
         joystick.setEnabled(enabled);
         joystick.invalidate();
+        ausrichtenSchalter.setEnabled(enabled && kameraBildDa);
     }
 
     // Bluetooth prüfen und bereits gekoppelte Geräte zur Auswahl anzeigen.

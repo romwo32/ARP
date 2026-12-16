@@ -12,8 +12,9 @@ Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic B
 - Livebild der Handykamera in einer eigenen Ansicht.
 - Rote Pixel erkennen und den größten ausreichend runden Ballkandidaten mit Mittelpunkt und Durchmesser markieren.
 - Beim Öffnen der Kamera stoppt die Fahrt. Nach dem Zurückwechseln bleibt der Roboter stehen.
+- Optional am Ball ausrichten: langsam links/rechts drehen und innerhalb der Bildmitte stoppen.
 
-Die HSV-Farbprüfung bleibt erhalten. OpenCV prüft die Konturen der Farbmaske auf Kreisförmigkeit über 0,85 und mindestens 200 Pixel² Fläche. Von den passenden Kandidaten wird der größte ausgewählt. Das ist eine einfache Formprüfung: Eine rote kreisförmige Scheibe kann ebenfalls passen. Die Erkennung löst keine Fahrbefehle aus. Kamera und Fahrt müssen auf dem verwendeten Handy mit dem Roboter geprüft werden.
+Die HSV-Farbprüfung bleibt erhalten. OpenCV prüft die Konturen der Farbmaske auf Kreisförmigkeit über 0,85 und mindestens 200 Pixel² Fläche. Von den passenden Kandidaten wird der größte ausgewählt. Das ist eine einfache Formprüfung: Eine rote kreisförmige Scheibe kann ebenfalls passen. Nur der bewusst eingeschaltete Modus **Am Ball ausrichten** darf Drehbefehle auslösen. Er stoppt in der Bildmitte oder ohne erkannten Ball; vorwärts fährt der Roboter dabei nicht. Kamera und Fahrt müssen auf dem verwendeten Handy mit dem Roboter geprüft werden.
 
 ## In Android Studio öffnen
 

@@ -19,6 +19,7 @@ import java.util.concurrent.Executors;
 
 final class CameraPreviewController {
     private final ComponentActivity activity;
+    private final BildAnalyse.BallListener ballListener;
     private final PreviewView kamerabild;
     private final TextView statusText;
     private final Button erneutButton;
@@ -29,8 +30,9 @@ final class CameraPreviewController {
     private boolean sichtbar;
     private boolean startet;
 
-    CameraPreviewController(ComponentActivity activity) {
+    CameraPreviewController(ComponentActivity activity, BildAnalyse.BallListener ballListener) {
         this.activity = activity;
+        this.ballListener = ballListener;
         kamerabild = activity.findViewById(R.id.camera_preview);
         statusText = activity.findViewById(R.id.camera_status);
         erneutButton = activity.findViewById(R.id.camera_retry);
@@ -66,7 +68,7 @@ final class CameraPreviewController {
         Preview vorschau = new Preview.Builder().setTargetRotation(drehung).build();
         vorschau.setSurfaceProvider(kamerabild.getSurfaceProvider());
 
-        bildAnalyse = new BildAnalyse(activity);
+        bildAnalyse = new BildAnalyse(activity, ballListener);
         analyse = new ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setTargetRotation(drehung)

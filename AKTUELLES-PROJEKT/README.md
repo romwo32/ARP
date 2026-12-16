@@ -35,7 +35,22 @@ Bei verweigerter Berechtigung oder Kamerafehler erscheint eine Meldung mit **Ern
 
 Rote Pixel bleiben farbig. Alle anderen Pixel werden grau. Ein gelber Kreis mit einem Kreuz markiert den größten passenden Ballkandidaten im bearbeiteten Kamerabild. Unter dem Bild stehen die gesamte Anzahl roter Pixel sowie X, Y und der Durchmesser dieses Balls in Pixeln. Wird kein passender Ball gefunden, verschwindet die Markierung.
 
-Die Farbprüfung ist unverändert. OpenCV prüft anschließend jede äußere Kontur auf Größe und Kreisförmigkeit. Es wird nur der größte passende Kandidat markiert; eine rote kreisförmige Scheibe kann ebenfalls passen. Die Erkennung löst keine Fahrbefehle aus.
+Die Farbprüfung ist unverändert. OpenCV prüft anschließend jede äußere Kontur auf Größe und Kreisförmigkeit. Es wird nur der größte passende Kandidat markiert; eine rote kreisförmige Scheibe kann ebenfalls passen. Die Erkennung allein bewegt den Roboter nicht. Erst der eingeschaltete Modus **Am Ball ausrichten** darf langsam links/rechts drehen.
+
+## Am Ball ausrichten
+
+1. Roboter verbinden und die Kamera öffnen.
+2. Sobald das erste Bild ausgewertet wurde, wird bei bestehender Bluetooth-Verbindung der Schalter **Am Ball ausrichten** freigegeben.
+3. Schalter einschalten. Erst das nächste Analyseergebnis darf eine Drehung auslösen.
+4. Ball links: langsam links drehen. Ball rechts: langsam rechts drehen. Im Bereich **X = -0,1 bis +0,1** stehen beide Motoren.
+5. Ohne Ball stehen beide Motoren. Solange der Schalter eingeschaltet bleibt, kann ein neu erkannter Ball wieder ausgerichtet werden.
+6. Schalter ausschalten oder Kamera schließen beendet die Ausrichtung. Nach Fokusverlust, Verlassen der App oder erkanntem Verbindungsverlust muss der Modus neu eingeschaltet werden.
+
+Vorwärts- und Rückwärtsfahren sind in diesem Modus nicht vorgesehen. `DREH_SPEED = 200` und `MITTE_TOLERANZ = 0.1f` stehen oben in `MainActivity2.java`. Die Drehrichtung und ein passendes langsames Tempo müssen am Roboter geprüft werden.
+
+Die Umsetzung bleibt einfach: `BildAnalyse` meldet nach jedem angezeigten Ergebnis über `BallListener`, ob ein Ball gefunden wurde, und seine normalisierte X-Position. `CameraPreviewController` reicht diesen Rückruf an `MainActivity2.ballAusrichten` weiter. Dort entscheidet eine `if/else`-Abfrage zwischen links, rechts und Stopp. Es gibt keine wartende `while`-Schleife.
+
+Bleibt ein neues Analyseergebnis **500 ms** aus, stoppt ein Timer die Motoren und schaltet den Modus aus. Ein später eintreffendes Ergebnis startet ihn nicht von selbst. Während der Ausrichtung bleibt der Bildschirm an.
 
 ## Roterkennung verstehen
 
@@ -81,7 +96,7 @@ OpenCV wird als einzige neue direkte Abhängigkeit mit `org.opencv:opencv:4.13.0
 
 | Datei / Methode | Aufgabe |
 | --- | --- |
-| `MainActivity2.java` | Bedienung, Bluetooth und Fahrbefehle. |
+| `MainActivity2.java` | Bedienung, Bluetooth, Fahrbefehle und die einfache Ballausrichtung. |
 | `onClick` | Verbinden oder Kamera öffnen/schließen. |
 | `onTouch` | Drücken, Ziehen und Loslassen bei Joystick und Tasten behandeln. |
 | `vorwaerts`, `rueckwaerts`, `linksDrehen`, `rechtsDrehen` | Jeweils eine Fahrtrichtung setzen. |
@@ -90,7 +105,8 @@ OpenCV wird als einzige neue direkte Abhängigkeit mit `org.opencv:opencv:4.13.0
 | `DrivePadView.java` | Hintergrund, Achsen und Punkt des Joysticks zeichnen. |
 | `motoren` | Die Werte an die ORB-Bibliothek übergeben. |
 | `fahrWiederholung` | Etwa alle 100 ms den aktiven Fahrbefehl erneuern. |
-| `anhalten` | Wiederholung beenden und Fahrt zurücksetzen. |
+| `anhalten` | Wiederholung und Ballausrichtung beenden, Motoren stoppen und Fahrt zurücksetzen. |
+| `ballAusrichten` | Aus der X-Position links/rechts drehen oder stoppen. |
 | `kameraOeffnen`, `kameraStarten`, `kameraSchliessen` | Bildschirm wechseln und Berechtigung prüfen. |
 | `CameraPreviewController.java` | Rückkamera öffnen, Livebild anzeigen und Kamera freigeben. |
 | `BildAnalyse.java` | Bestehende Farbprüfung, Konturen prüfen und den größten Ballkandidaten markieren. |
@@ -131,7 +147,9 @@ Bei Rechtsdrehung wird die linke Kette schneller als die rechte. Die Drehvorgabe
 
 ## Prüfen
 
-Die neuen Formtests stehen in `BallErkennungTest` und benötigen Android mit der nativen OpenCV-Bibliothek. Sie prüfen Kreisposition und Durchmesser, Rechtecke, Linien, kleine Flecken, Auswahl des größten passenden Kreises und das Entfernen alter Treffer. Die lokale Farbprüfung enthält zusätzlich einen Test für die unveränderte Auswahl in der Binärmaske.
+`MainActivity2TouchTest` prüft zusätzlich die Ausrichtung mit simuliertem Bluetooth: Drehrichtungen, Mittelbereich, Ballverlust, Ausschalten, Kamera schließen, Pause, Fokusverlust, Verbindungsverlust, fehlende Bilder, manuelle Übernahme und den Rückruf der Bildanalyse.
+
+Die Formtests stehen in `BallErkennungTest` und benötigen Android mit der nativen OpenCV-Bibliothek. Sie prüfen Kreisposition und Durchmesser, Rechtecke, Linien, kleine Flecken, Auswahl des größten passenden Kreises und das Entfernen alter Treffer. Die lokale Farbprüfung enthält zusätzlich einen Test für die unveränderte Auswahl in der Binärmaske.
 
 Nur die neuen OpenCV-Tests auf einem angeschlossenen Gerät ausführen:
 
@@ -140,7 +158,7 @@ Nur die neuen OpenCV-Tests auf einem angeschlossenen Gerät ausführen:
 ```
 
 
-Stand 16. Dezember 2026: Alle 10 Farbtests bestanden. Android-Build, lokale Tests und Kompilieren der Android-Testklassen erfolgreich. Zusätzlich alle 6 OpenCV-Formtests auf einem Android-Emulator bestanden ([Prüflauf](https://github.com/romwo32/ARP/actions/runs/49831617293)). Ein Live-Kameratest und ein Fahrtest am verwendeten Handy mit Roboter stehen weiterhin aus.
+Stand 16. Dezember 2026: Android-Build und lokale Tests erfolgreich, einschließlich aller 10 Farbtests. Alle 41 Android-Tests auf einem Emulator bestanden: 6 OpenCV-Formtests und 35 Steuerungs-/Rückruftests mit simuliertem Bluetooth ([Prüflauf](https://github.com/romwo32/ARP/actions/runs/49836617898)). Darin sind 12 neue Tests für Ausrichtung, Stoppfälle und Bildrückruf enthalten. Ein Live-Kameratest und ein Fahrtest am verwendeten Handy mit Roboter stehen weiterhin aus.
 
 Die Rechnungen lassen sich direkt auf dem Rechner prüfen. Dafür ist kein Emulator nötig. `BildAnalyseTest` prüft Farbgrenzen, Mittelwert, Radius, Koordinaten, Graubild, große Bilder und den Fall ohne Rot. Zusätzlich wird die Erkennung mit einer unabhängigen HSV-Berechnung verglichen. `DriveMixerTest` prüft Ruhezone, Richtungen, Ecken, Rückwärtsfahrt, Verhältnis und Geschwindigkeitsgrenze.
 
@@ -152,7 +170,7 @@ Im Terminal dieses Projektordners:
 
 Die APK liegt anschließend in `app/build/outputs/apk/debug/app-debug.apk`.
 
-Die Tests in `MainActivity2TouchTest` prüfen Halten, Loslassen, Ziehen ohne Scrollen, Motorzuordnung, Ruhezone, Zweifinger-Abbruch und Unterbrechungen mit simulierter Bluetooth-Verbindung. Die Kameratests prüfen, dass der Wechsel sowohl eine Joystickfahrt als auch einen gehaltenen Fahrbutton beendet und die Rückkehr keine Fahrt startet. Die Tests benötigen ein Android-Gerät; das bloße Kompilieren führt sie nicht aus.
+Die Tests in `MainActivity2TouchTest` prüfen Halten, Loslassen, Ziehen ohne Scrollen, Motorzuordnung, Ruhezone, Zweifinger-Abbruch und Unterbrechungen mit simulierter Bluetooth-Verbindung. Die Kameratests prüfen, dass der Wechsel sowohl eine Joystickfahrt als auch einen gehaltenen Fahrbutton beendet und die Rückkehr keine Fahrt startet. Die Ausrichtungstests prüfen zusätzlich die beschriebenen Dreh- und Stoppfälle. Die Tests benötigen ein Android-Gerät; das bloße Kompilieren führt sie nicht aus.
 
 `DriveTouchTest` gehört zum alten Stand und verwendet dortige feste Motorwerte.
 
@@ -163,7 +181,7 @@ Für den Test am Handy:
 3. Kamera-Berechtigung in den App-Einstellungen verweigern; die Fahrsteuerung muss weiterhin nutzbar sein.
 4. Joystick zehn Sekunden oben still halten: Der Roboter muss weiterfahren. Loslassen: Stopp. Auch Rückwärtsfahrt, seitliches Drehen und die vier Tasten prüfen.
 5. Im Joystick ziehen: Die Seite darf dabei nicht scrollen. Einen zweiten Finger aufsetzen: Stopp. Kamera öffnen und wieder schließen: Der Joystick muss in der Mitte stehen.
-6. App in den Hintergrund schicken und wieder öffnen: keine selbstständige Fahrt.
+6. App in den Hintergrund schicken und wieder öffnen: keine selbstständige Fahrt. Das auch bei eingeschalteter Ballausrichtung prüfen.
 7. Ball nach links, rechts, oben und unten bewegen: X und Y müssen die passenden Vorzeichen haben. Ball entfernen: „Kein Rot erkannt“, kein alter Kreis.
 8. Handy hochkant und quer halten: bearbeitetes Bild und Koordinaten müssen aufrecht bleiben. Kamera mehrfach öffnen und schließen; es darf kein altes Ergebnis nachgeladen werden.
 
