@@ -42,11 +42,12 @@ Das ist Farberkennung für **ein rotes Objekt**, keine Erkennung der Ballform un
 Lies zuerst `BildAnalyse.erkenneRot`. Dort steht die gesamte Rechnung aus dem Skript:
 
 1. `Bitmap.getPixels()` kopiert das Bild in ein Array. Der Pixel bei (x, y) steht an `y * breite + x`.
-2. Aus jedem Pixel werden R, G und B gelesen. R muss größer als G und B sein.
-3. Mit `min = Math.min(g, b)` und `unterschied = r - min` werden die drei Bedingungen geprüft:
-   - `r > V_LIMIT`
-   - `unterschied > S_LIMIT * r`
-   - `(H_DELTA / 60f) * unterschied > Math.abs(g - b)`
+2. Aus jedem Pixel werden R, G und B gelesen. Nur wenn R größer als G und B ist, wird weitergerechnet. Dadurch gibt es keine Division durch null.
+3. Die HSV-Werte für diesen roten Farbbereich werden direkt berechnet:
+   - H: `farbton = 60.0 * (g - b) / (r - Math.min(g, b))`. Rot liegt bei 0 Grad; negative und positive Werte beschreiben die beiden Seiten von Rot.
+   - S: `saettigung = (double) (r - Math.min(g, b)) / r`. 0 ist grau, 1 ist volle Farbsättigung.
+   - V: `helligkeit = r`, hier auf der RGB-Skala von 0 bis 255.
+   - Ein Pixel gilt als rot, wenn `Math.abs(farbton) < H_DELTA`, `saettigung > S_LIMIT` und `helligkeit > V_LIMIT` gelten.
 4. Bei Rot werden Anzahl, x und y aufsummiert. Andere Pixel bekommen den Grauwert `255 - (r + g + b) / 8`.
 5. Mitte = Koordinatensumme / Anzahl. Radius = `sqrt(Anzahl / PI)`.
 6. `X = 2 * mitteX / breite - 1` und `Y = -2 * mitteY / hoehe + 1`. Links ist X negativ, rechts positiv. Oben ist Y positiv, unten negativ.
@@ -115,7 +116,7 @@ Bei Rechtsdrehung wird die linke Kette schneller als die rechte. Die Drehvorgabe
 
 Stand 2. Dezember 2026: Alle 15 lokalen Tests bestanden (9 Pixeltests und 6 Joysticktests). APK und Android-Testklassen gebaut. Android Lint: 0 Fehler und 15 Warnungen im Offline-Lauf. Die Touch-Tests wurden nur kompiliert; ein Live-Kameratest und ein Fahrtest am Gerät stehen noch aus.
 
-Die Rechnungen lassen sich direkt auf dem Rechner prüfen. Dafür ist kein Emulator nötig. `BildAnalyseTest` prüft Farbgrenzen, Mittelwert, Radius, Koordinaten, Graubild, große Bilder und den Fall ohne Rot. Zusätzlich wird die Multiplikationsregel mit den ursprünglichen HSV-Formeln verglichen. `DriveMixerTest` prüft Ruhezone, Richtungen, Ecken, Rückwärtsfahrt, Verhältnis und Geschwindigkeitsgrenze.
+Die Rechnungen lassen sich direkt auf dem Rechner prüfen. Dafür ist kein Emulator nötig. `BildAnalyseTest` prüft Farbgrenzen, Mittelwert, Radius, Koordinaten, Graubild, große Bilder und den Fall ohne Rot. Zusätzlich wird die Erkennung mit einer unabhängigen HSV-Berechnung verglichen. `DriveMixerTest` prüft Ruhezone, Richtungen, Ecken, Rückwärtsfahrt, Verhältnis und Geschwindigkeitsgrenze.
 
 Im Terminal dieses Projektordners:
 

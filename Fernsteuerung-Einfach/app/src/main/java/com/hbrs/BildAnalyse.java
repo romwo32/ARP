@@ -105,13 +105,19 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
                 int r = (pixels[i] >> 16) & 255;
                 int g = (pixels[i] >> 8) & 255;
                 int b = pixels[i] & 255;
-                int min = Math.min(g, b);
-                int unterschied = r - min;
+                boolean rot = false;
+                if (r > g && r > b) {
+                    // Rot ist am staerksten. Die Nenner sind dadurch groesser als 0.
+                    int unterschied = r - Math.min(g, b);
+                    int helligkeit = r;                           // V: 0 bis 255
+                    double saettigung = (double) unterschied / r; // S: 0 bis 1
+                    double farbton = 60.0 * (g - b) / unterschied; // H: Grad um Rot
 
-                boolean rot = r > g && r > b
-                        && r > V_LIMIT
-                        && unterschied > S_LIMIT * r
-                        && (H_DELTA / 60f) * unterschied > Math.abs(g - b);
+                    // Rot liegt bei 0 Grad. Beide Seiten des roten Bereichs zulassen.
+                    rot = Math.abs(farbton) < H_DELTA
+                            && saettigung > S_LIMIT
+                            && helligkeit > V_LIMIT;
+                }
                 if (rot) {
                     ergebnis.anzahl++;
                     summeX += x;

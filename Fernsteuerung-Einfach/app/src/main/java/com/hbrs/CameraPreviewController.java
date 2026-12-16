@@ -17,7 +17,6 @@ import com.google.common.util.concurrent.ListenableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Kamera öffnen und Vorschau + Bildanalyse verbinden, wie in der Kursvorlage.
 final class CameraPreviewController {
     private final ComponentActivity activity;
     private final PreviewView kamerabild;
@@ -46,7 +45,6 @@ final class CameraPreviewController {
         erneutButton.setVisibility(View.GONE);
         startet = true;
 
-        // Die Kamera ist erst verfügbar, wenn Android mit dem Öffnen fertig ist.
         ListenableFuture<ProcessCameraProvider> anfrage = ProcessCameraProvider.getInstance(activity);
         anfrage.addListener(() -> {
             startet = false;
