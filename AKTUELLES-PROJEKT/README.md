@@ -1,6 +1,6 @@
 # ARP – Fernsteuerung mit Kamera
 
-Diese Version verbindet die einfache Fahrsteuerung mit Kamerabild und Roterkennung nach der Kursvorlage.
+Diese Version verbindet die einfache Fahrsteuerung mit Kamerabild und Roterkennung nach der Kursvorlage und anschließender Konturprüfung mit OpenCV.
 
 ## Öffnen und starten
 
@@ -33,9 +33,9 @@ Vor dem Wechsel stoppt die App die Fahrt und setzt den Joystick in die Mitte. **
 
 Bei verweigerter Berechtigung oder Kamerafehler erscheint eine Meldung mit **Erneut versuchen**. Falls Android nicht erneut fragt, die Kamera-Berechtigung in den App-Einstellungen erlauben. CameraX pausiert das Kamerabild im Hintergrund.
 
-Rote Pixel bleiben farbig. Alle anderen Pixel werden grau. Ein gelber Kreis mit einem Kreuz markiert die Mitte und die aus der Fläche geschätzte Größe. Unter dem Bild stehen die Anzahl roter Pixel, X, Y und der Radius in Pixeln. Wird kein Rot gefunden, verschwindet die Markierung.
+Rote Pixel bleiben farbig. Alle anderen Pixel werden grau. Ein gelber Kreis mit einem Kreuz markiert den größten passenden Ballkandidaten im bearbeiteten Kamerabild. Unter dem Bild stehen die gesamte Anzahl roter Pixel sowie X, Y und der Durchmesser dieses Balls in Pixeln. Wird kein passender Ball gefunden, verschwindet die Markierung.
 
-Das ist Farberkennung für **ein rotes Objekt**, keine Erkennung der Ballform und kein ML-Modell. Mehrere rote Gegenstände werden zusammengezählt. Die Erkennung löst keine Fahrbefehle aus.
+Die Farbprüfung ist unverändert. OpenCV prüft anschließend jede äußere Kontur auf Größe und Kreisförmigkeit. Es wird nur der größte passende Kandidat markiert; eine rote kreisförmige Scheibe kann ebenfalls passen. Die Erkennung löst keine Fahrbefehle aus.
 
 ## Roterkennung verstehen
 
@@ -52,13 +52,30 @@ Lies zuerst `BildAnalyse.erkenneRot`. Dort steht die gesamte Rechnung aus dem Sk
 5. Mitte = Koordinatensumme / Anzahl. Radius = `sqrt(Anzahl / PI)`.
 6. `X = 2 * mitteX / breite - 1` und `Y = -2 * mitteY / hoehe + 1`. Links ist X negativ, rechts positiv. Oben ist Y positiv, unten negativ.
 
-Bei 0 roten Pixeln wird nicht dividiert und kein Kreis gezeichnet. Der Radius beschreibt die Fläche aller roten Pixel; er ist keine Entfernung in Zentimetern.
+Bei 0 roten Pixeln wird nicht dividiert. Diese bisherigen Farbwerte bleiben intern erhalten. Die Ballmarkierung verwendet jetzt den Umkreis einer einzelnen passenden Kontur, statt die Fläche aller roten Pixel zu einem Kreis zusammenzufassen.
 
 Oben in `BildAnalyse.java` stehen die Startwerte: **H_DELTA = 20 Grad**, **S_LIMIT = 0,5**, **V_LIMIT = 50** (bei RGB 0–255). Diese Werte müssen eventuell an eure Beleuchtung angepasst werden.
 
 `analyze` holt das Kamerabild, ruft die Rechnung auf, schreibt die Pixel mit `setPixels` zurück und zeichnet den Kreis mit `Canvas.drawCircle`. CameraX dreht das Bild vorher aufrecht. Die Analyse läuft im Hintergrund; nur die fertige Anzeige wechselt auf den UI-Thread. `imageProxy.close()` gibt jedes Kamerabild auch bei einem Fehler wieder frei.
 
 Die normale Vorschau bleibt zum Vergleichen erhalten, bis die Erkennung auf dem Handy geprüft ist.
+
+## Ballerkennung verstehen
+
+`erkenneRot` schreibt zusätzlich eine Binärmaske: bereits akzeptierte rote Pixel sind 255, alle anderen 0. Die Farbformeln und die drei HSV-Grenzwerte bleiben unverändert.
+
+`BildAnalyse.erkenneBall` verarbeitet nur diese Maske:
+
+1. `findContours(..., RETR_EXTERNAL, CHAIN_APPROX_SIMPLE)` findet getrennte äußere Konturen.
+2. `contourArea` liefert die Fläche, `arcLength(..., true)` den geschlossenen Umfang.
+3. `4 * Math.PI * flaeche / (umfang * umfang)` berechnet die Kreisförmigkeit. Akzeptiert werden Werte **über 0,85** und Flächen **ab 200 Pixel²**. Linien und kleine Flecken fallen heraus.
+4. Bei mehreren passenden Konturen wird die mit der größten Fläche ausgewählt.
+5. `minEnclosingCircle` liefert Mittelpunkt und Radius. Der Durchmesser ist `2 * radius`.
+6. Kreis und Kreuz werden nur für diesen Kandidaten gezeichnet. Ohne Treffer gibt es keine Markierung und keine alten Ballkoordinaten.
+
+`KREIS_LIMIT` und `MIN_BALL_FLAECHE` sind die beiden Formgrenzen. Es gibt keine zusätzliche Farbfilterung, Glättung oder Morphologie. Die Formprüfung beweist nicht, dass der Gegenstand eine Kugel ist.
+
+OpenCV wird als einzige neue direkte Abhängigkeit mit `org.opencv:opencv:4.13.0` eingebunden und beim Öffnen der Bildanalyse mit `OpenCVLoader.initLocal()` geladen. Gradle lädt es beim Synchronisieren aus Maven Central. Die OpenCV-Matrizen werden nach jedem Kamerabild freigegeben.
 
 ## Den Code lesen
 
@@ -76,7 +93,7 @@ Die normale Vorschau bleibt zum Vergleichen erhalten, bis die Erkennung auf dem 
 | `anhalten` | Wiederholung beenden und Fahrt zurücksetzen. |
 | `kameraOeffnen`, `kameraStarten`, `kameraSchliessen` | Bildschirm wechseln und Berechtigung prüfen. |
 | `CameraPreviewController.java` | Rückkamera öffnen, Livebild anzeigen und Kamera freigeben. |
-| `BildAnalyse.java` | Bild einlesen, rote Pixel finden und Ergebnis zeichnen. |
+| `BildAnalyse.java` | Bestehende Farbprüfung, Konturen prüfen und den größten Ballkandidaten markieren. |
 | `activity_main2.xml` | Joystick und vier Richtungstasten. |
 | `camera_preview.xml` | Kameraansicht. |
 | `ORB/` | Verbindung und Motorprotokoll aus dem Kursmaterial. |
@@ -114,7 +131,16 @@ Bei Rechtsdrehung wird die linke Kette schneller als die rechte. Die Drehvorgabe
 
 ## Prüfen
 
-Stand 2. Dezember 2026: Alle 15 lokalen Tests bestanden (9 Pixeltests und 6 Joysticktests). APK und Android-Testklassen gebaut. Android Lint: 0 Fehler und 15 Warnungen im Offline-Lauf. Die Touch-Tests wurden nur kompiliert; ein Live-Kameratest und ein Fahrtest am Gerät stehen noch aus.
+Die neuen Formtests stehen in `BallErkennungTest` und benötigen Android mit der nativen OpenCV-Bibliothek. Sie prüfen Kreisposition und Durchmesser, Rechtecke, Linien, kleine Flecken, Auswahl des größten passenden Kreises und das Entfernen alter Treffer. Die lokale Farbprüfung enthält zusätzlich einen Test für die unveränderte Auswahl in der Binärmaske.
+
+Nur die neuen OpenCV-Tests auf einem angeschlossenen Gerät ausführen:
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.hbrs.BallErkennungTest
+```
+
+
+Stand 16. Dezember 2026: Alle 10 Farbtests bestanden. Android-Build, lokale Tests und Kompilieren der Android-Testklassen erfolgreich. Zusätzlich alle 6 OpenCV-Formtests auf einem Android-Emulator bestanden ([Prüflauf](https://github.com/romwo32/ARP/actions/runs/49831617293)). Ein Live-Kameratest und ein Fahrtest am verwendeten Handy mit Roboter stehen weiterhin aus.
 
 Die Rechnungen lassen sich direkt auf dem Rechner prüfen. Dafür ist kein Emulator nötig. `BildAnalyseTest` prüft Farbgrenzen, Mittelwert, Radius, Koordinaten, Graubild, große Bilder und den Fall ohne Rot. Zusätzlich wird die Erkennung mit einer unabhängigen HSV-Berechnung verglichen. `DriveMixerTest` prüft Ruhezone, Richtungen, Ecken, Rückwärtsfahrt, Verhältnis und Geschwindigkeitsgrenze.
 

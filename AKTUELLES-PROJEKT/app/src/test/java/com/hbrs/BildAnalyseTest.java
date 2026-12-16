@@ -115,6 +115,14 @@ public class BildAnalyseTest {
         }
     }
 
+    @Test
+    public void colorMaskUsesExactlyTheExistingRedFilter() {
+        int[] pixels = {rgb(255, 0, 0), rgb(0, 255, 0), rgb(200, 100, 100),
+                rgb(200, 99, 99), rgb(180, 60, 0), rgb(180, 0, 59), rgb(50, 0, 0)};
+        BildAnalyse.Ergebnis e = BildAnalyse.erkenneRot(pixels, 7, 1);
+        assertArrayEquals(new byte[]{-1, 0, 0, -1, 0, -1, 0}, e.maske);
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void mismatchedDimensionsAreRejected() {
         BildAnalyse.erkenneRot(new int[3], 2, 2);

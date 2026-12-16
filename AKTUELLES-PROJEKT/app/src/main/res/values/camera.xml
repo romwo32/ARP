@@ -1,10 +1,10 @@
 <resources>
     <string name="open_camera">Kamera öffnen</string>
     <string name="camera_original">Kamerabild</string>
-    <string name="camera_processed">Roterkennung · gelber Kreis zeigt die Mitte und Größe</string>
+    <string name="camera_processed">Ballerkennung · gelber Kreis und Kreuz markieren den größten passenden Ball</string>
     <string name="detection_waiting">Warte auf ein Kamerabild …</string>
-    <string name="detection_none">Kein Rot erkannt.</string>
-    <string name="detection_values">Rote Pixel: %1$d · X: %2$.2f · Y: %3$.2f · Radius: %4$.1f px</string>
+    <string name="detection_none">Kein Ball erkannt.</string>
+    <string name="detection_values">Rote Pixel gesamt: %1$d · Ball X: %2$.2f · Y: %3$.2f · Durchmesser: %4$.1f px</string>
     <string name="detection_error">Bildverarbeitung fehlgeschlagen. Kamera schließen und erneut öffnen.</string>
     <string name="camera_starting">Kamera wird gestartet …</string>
     <string name="camera_live">Livebild aktiv · Roboter steht</string>

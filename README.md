@@ -1,8 +1,8 @@
 # ARP – Android Robotic Project
 
-Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB). Später soll der Roboter einen roten Ball erkennen und verfolgen.
+Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB). Die App erkennt rote Ballkandidaten mit OpenCV; automatisches Folgen ist noch geplant.
 
-**Die aktuelle gemeinsame App liegt in [AKTUELLES-PROJEKT](AKTUELLES-PROJEKT).** Sie verbindet die einfache Fahrsteuerung mit Kamera und Roterkennung nach der Kursvorlage.
+**Die aktuelle gemeinsame App liegt in [AKTUELLES-PROJEKT](AKTUELLES-PROJEKT).** Sie verbindet die einfache Fahrsteuerung mit Kamera, bestehender Roterkennung und anschließender Konturprüfung mit OpenCV.
 
 ## Was schon funktioniert
 
@@ -10,10 +10,10 @@ Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic B
 - Joystick für Geschwindigkeit und Drehen: gedrückt halten, Loslassen stoppt.
 - Bluetooth-Verbindung zum ORB: M1 links, M4 rechts.
 - Livebild der Handykamera in einer eigenen Ansicht.
-- Rote Pixel erkennen, ihre Mitte und Fläche berechnen und im bearbeiteten Bild markieren.
+- Rote Pixel erkennen und den größten ausreichend runden Ballkandidaten mit Mittelpunkt und Durchmesser markieren.
 - Beim Öffnen der Kamera stoppt die Fahrt. Nach dem Zurückwechseln bleibt der Roboter stehen.
 
-Die Farberkennung geht von einem roten Objekt aus. Sie prüft keine Ballform und steuert den Roboter noch nicht automatisch. Machine Learning und autonomes Folgen sind noch geplant. Die tatsächliche Fahrt und Kamera müssen auf dem verwendeten Handy mit dem Roboter geprüft werden.
+Die HSV-Farbprüfung bleibt erhalten. OpenCV prüft die Konturen der Farbmaske auf Kreisförmigkeit über 0,85 und mindestens 200 Pixel² Fläche. Von den passenden Kandidaten wird der größte ausgewählt. Das ist eine einfache Formprüfung: Eine rote kreisförmige Scheibe kann ebenfalls passen. Die Erkennung löst keine Fahrbefehle aus. Kamera und Fahrt müssen auf dem verwendeten Handy mit dem Roboter geprüft werden.
 
 ## In Android Studio öffnen
 

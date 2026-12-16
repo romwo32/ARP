@@ -12,11 +12,25 @@ import androidx.activity.ComponentActivity;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
 
+import org.opencv.android.OpenCVLoader;
+import org.opencv.core.CvType;
+import org.opencv.core.Mat;
+import org.opencv.core.MatOfPoint;
+import org.opencv.core.MatOfPoint2f;
+import org.opencv.core.Point;
+import org.opencv.imgproc.Imgproc;
+
+import java.util.ArrayList;
+import java.util.List;
+
 final class BildAnalyse implements ImageAnalysis.Analyzer {
     // Startwerte für die Beleuchtung im Raum; bei Bedarf hier anpassen.
     static final float H_DELTA = 20f;  // Grad links und rechts von Rot
     static final float S_LIMIT = 0.5f;
     static final int V_LIMIT = 50;     // RGB-Werte gehen von 0 bis 255
+
+    static final double KREIS_LIMIT = 0.85;
+    static final double MIN_BALL_FLAECHE = 200; // Konturflaeche in Pixeln
 
     private final ComponentActivity activity;
     private final ImageView ausgabe;
@@ -26,6 +40,9 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
     private volatile boolean bildWartet;
 
     BildAnalyse(ComponentActivity activity) {
+        if (!OpenCVLoader.initLocal()) {
+            throw new IllegalStateException("OpenCV konnte nicht geladen werden");
+        }
         this.activity = activity;
         ausgabe = activity.findViewById(R.id.processed_image);
         ergebnisText = activity.findViewById(R.id.detection_result);
@@ -45,23 +62,24 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
             bm.getPixels(pixels, 0, breite, 0, 0, breite, hoehe);
 
             Ergebnis ergebnis = erkenneRot(pixels, breite, hoehe);
+            Ball ball = erkenneBall(ergebnis.maske, breite, hoehe);
             bm.setPixels(pixels, 0, breite, 0, 0, breite, hoehe);
-            if (ergebnis.anzahl > 0) {
+            if (ball != null) {
                 Canvas canvas = new Canvas(bm);
                 Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 paint.setColor(Color.YELLOW);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(2);
-                float x = ergebnis.mitteX;
-                float y = ergebnis.mitteY;
-                canvas.drawCircle(x, y, ergebnis.radius, paint);
+                float x = ball.mitteX;
+                float y = ball.mitteY;
+                canvas.drawCircle(x, y, ball.durchmesser / 2, paint);
                 canvas.drawLine(x - 6, y, x + 6, y, paint);
                 canvas.drawLine(x, y - 6, x, y + 6, paint);
             }
 
             // Nur die Anzeige läuft auf dem UI-Thread. Keine Bilder dort aufstauen.
             bildWartet = true;
-            activity.runOnUiThread(() -> zeigeBild(bm, ergebnis));
+            activity.runOnUiThread(() -> zeigeBild(bm, ergebnis, ball));
         } catch (RuntimeException fehler) {
             bildWartet = false;
             Log.w("BildAnalyse", "Kamerabild konnte nicht verarbeitet werden", fehler);
@@ -77,18 +95,20 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
         }
     }
 
-    private void zeigeBild(Bitmap bm, Ergebnis ergebnis) {
+    private void zeigeBild(Bitmap bm, Ergebnis ergebnis, Ball ball) {
         bildWartet = false;
         if (!aktiv || activity.isDestroyed() || activity.isFinishing()) {
             bm.recycle();
             return;
         }
         ausgabe.setImageBitmap(bm);
-        if (ergebnis.anzahl == 0) {
+        if (ball == null) {
             ergebnisText.setText(R.string.detection_none);
         } else {
+            float xNorm = 2 * ball.mitteX / bm.getWidth() - 1;
+            float yNorm = 1 - 2 * ball.mitteY / bm.getHeight();
             ergebnisText.setText(activity.getString(R.string.detection_values,
-                    ergebnis.anzahl, ergebnis.xNorm, ergebnis.yNorm, ergebnis.radius));
+                    ergebnis.anzahl, xNorm, yNorm, ball.durchmesser));
         }
     }
 
@@ -98,6 +118,7 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
             throw new IllegalArgumentException("Bildgröße passt nicht zum Pixelarray");
         }
         Ergebnis ergebnis = new Ergebnis();
+        ergebnis.maske = new byte[pixels.length];
         long summeX = 0;
         long summeY = 0;
         for (int i = 0, y = 0; y < hoehe; y++) {
@@ -119,6 +140,7 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
                             && helligkeit > V_LIMIT;
                 }
                 if (rot) {
+                    ergebnis.maske[i] = (byte) 255;
                     ergebnis.anzahl++;
                     summeX += x;
                     summeY += y;
@@ -138,13 +160,61 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
         return ergebnis;
     }
 
+    // Nur die vorhandene Farbmaske auswerten. Keine neue Farbpruefung.
+    static Ball erkenneBall(byte[] farbmaske, int breite, int hoehe) {
+        if (breite <= 0 || hoehe <= 0 || farbmaske.length != (long) breite * hoehe) {
+            throw new IllegalArgumentException("Bildgroesse passt nicht zur Farbmaske");
+        }
+        Mat maske = new Mat(hoehe, breite, CvType.CV_8UC1);
+        Mat hierarchie = new Mat();
+        MatOfPoint2f punkte = new MatOfPoint2f();
+        List<MatOfPoint> konturen = new ArrayList<>();
+        try {
+            maske.put(0, 0, farbmaske);
+            Imgproc.findContours(maske, konturen, hierarchie,
+                    Imgproc.RETR_EXTERNAL, Imgproc.CHAIN_APPROX_SIMPLE);
+            Ball ball = null;
+            double groessteFlaeche = 0;
+            for (MatOfPoint kontur : konturen) {
+                double flaeche = Imgproc.contourArea(kontur);
+                if (flaeche < MIN_BALL_FLAECHE || flaeche <= groessteFlaeche) continue;
+                punkte.fromArray(kontur.toArray());
+                double umfang = Imgproc.arcLength(punkte, true);
+                if (umfang <= 0) continue;
+                double kreisfoermigkeit = 4 * Math.PI * flaeche / (umfang * umfang);
+                if (kreisfoermigkeit <= KREIS_LIMIT) continue;
+
+                Point mitte = new Point();
+                float[] radius = new float[1];
+                Imgproc.minEnclosingCircle(punkte, mitte, radius);
+                ball = new Ball();
+                ball.mitteX = (float) mitte.x;
+                ball.mitteY = (float) mitte.y;
+                ball.durchmesser = 2 * radius[0];
+                groessteFlaeche = flaeche;
+            }
+            return ball;
+        } finally {
+            // OpenCV-Bildspeicher nach jedem Bild wieder freigeben.
+            maske.release();
+            hierarchie.release();
+            punkte.release();
+            for (MatOfPoint kontur : konturen) kontur.release();
+        }
+    }
+
     void stoppen() {
         aktiv = false; // Ein bereits berechnetes Bild darf später nicht mehr erscheinen.
         ausgabe.setImageDrawable(null);
         ergebnisText.setText(R.string.detection_waiting);
     }
 
+    static class Ball {
+        float mitteX, mitteY, durchmesser;
+    }
+
     static class Ergebnis {
+        byte[] maske;
         int anzahl;
         float mitteX, mitteY, radius;
         float xNorm, yNorm;
