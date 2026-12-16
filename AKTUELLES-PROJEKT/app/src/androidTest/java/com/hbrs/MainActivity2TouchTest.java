@@ -4,10 +4,12 @@ import android.Manifest;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.graphics.Rect;
+import android.graphics.Bitmap;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Switch;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -19,11 +21,13 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class MainActivity2TouchTest {
     private static final long HOLD_MS = 10_000;
@@ -38,7 +42,8 @@ public class MainActivity2TouchTest {
     private View left;
     private View right;
     private DrivePadView pad;
-    private int driveSpeed;
+    private int driveSpeed, turnSpeed;
+    private Switch alignSwitch;
     private volatile boolean connected = true;
     private long downTime;
 
@@ -53,9 +58,17 @@ public class MainActivity2TouchTest {
         left = activity.findViewById(R.id.left);
         right = activity.findViewById(R.id.right);
         pad = activity.findViewById(R.id.drive_pad);
+        alignSwitch = activity.findViewById(R.id.align_ball);
+        assertFalse("Ausrichtung startet ausgeschaltet", alignSwitch.isChecked());
+        assertFalse("Ausrichtung wartet auf Kamera und Verbindung", alignSwitch.isEnabled());
         Field speedField = MainActivity2.class.getDeclaredField("DRIVE_SPEED");
         speedField.setAccessible(true);
         driveSpeed = speedField.getInt(null);
+        Field turnField = MainActivity2.class.getDeclaredField("DREH_SPEED");
+        turnField.setAccessible(true);
+        turnSpeed = turnField.getInt(null);
+        assertTrue("Ausrichtung dreht langsamer als manuelle Fahrt",
+                turnSpeed > 0 && turnSpeed < driveSpeed);
         for (View button : new View[]{forward, reverse, left, right}) {
             assertFalse("Vor dem Verbinden sind alle Fahrbuttons gesperrt", button.isEnabled());
         }
@@ -345,6 +358,230 @@ public class MainActivity2TouchTest {
         instrumentation.runOnMainSync(() -> activity.getOnBackPressedDispatcher().onBackPressed());
         assertCameraVisible(false);
         expectNoMoreCommands();
+    }
+
+
+    @Test
+    public void alignmentNeedsExplicitActivation() {
+        showFakeCamera();
+        ballFrame(true, -0.8f);
+        expectNoMoreCommands();
+        instrumentation.runOnMainSync(() -> assertFalse(alignSwitch.isChecked()));
+    }
+
+    @Test
+    public void alignmentTurnsSlowlyAndStopsAtBothMiddleBoundaries() {
+        startAlignment();
+        ballFrame(true, -0.6f);
+        expectMotorCommand(turnSpeed, turnSpeed);
+        ballFrame(true, 0.6f);
+        expectMotorCommand(-turnSpeed, -turnSpeed);
+        for (float x : new float[]{-0.1f, 0, 0.1f}) {
+            ballFrame(true, x);
+            expectMotorCommand(0, 0);
+        }
+    }
+
+    @Test
+    public void lostBallStopsAndFreshBallCanBeAlignedAgain() {
+        startAlignment();
+        ballFrame(true, -0.6f);
+        expectMotorCommand(turnSpeed, turnSpeed);
+        ballFrame(false, 0);
+        expectMotorCommand(0, 0);
+        ballFrame(true, 0.6f);
+        expectMotorCommand(-turnSpeed, -turnSpeed);
+    }
+
+    @Test
+    public void switchingAlignmentOffStopsAndIgnoresLaterResults() {
+        startAlignment();
+        ballFrame(true, -0.6f);
+        expectMotorCommand(turnSpeed, turnSpeed);
+        instrumentation.runOnMainSync(() -> alignSwitch.setChecked(false));
+        expectStopped();
+        ballFrame(true, -0.6f);
+        expectNoMoreCommands();
+    }
+
+    @Test
+    public void closingCameraStopsAlignmentAndIgnoresLaterResults() {
+        startAlignment();
+        ballFrame(true, 0.6f);
+        expectMotorCommand(-turnSpeed, -turnSpeed);
+        instrumentation.runOnMainSync(() -> activity.findViewById(R.id.close_camera).performClick());
+        expectStopped();
+        assertCameraVisible(false);
+        ballFrame(true, -0.6f);
+        expectNoMoreCommands();
+        instrumentation.runOnMainSync(() -> {
+            assertFalse(alignSwitch.isChecked());
+            assertFalse(alignSwitch.isEnabled());
+        });
+    }
+
+    @Test
+    public void pausingStopsAlignmentAndLaterResultsDoNotRestartIt() {
+        startAlignment();
+        ballFrame(true, -0.6f);
+        expectMotorCommand(turnSpeed, turnSpeed);
+        instrumentation.runOnMainSync(() -> instrumentation.callActivityOnPause(activity));
+        expectStopped();
+        ballFrame(true, -0.6f);
+        expectNoMoreCommands();
+        instrumentation.runOnMainSync(() -> assertFalse(alignSwitch.isChecked()));
+    }
+
+    @Test
+    public void losingFocusStopsAlignment() {
+        startAlignment();
+        ballFrame(true, -0.6f);
+        expectMotorCommand(turnSpeed, turnSpeed);
+        instrumentation.runOnMainSync(() -> activity.onWindowFocusChanged(false));
+        expectStopped();
+        ballFrame(true, -0.6f);
+        expectNoMoreCommands();
+        instrumentation.runOnMainSync(() -> assertFalse(alignSwitch.isChecked()));
+    }
+
+    @Test
+    public void disconnectedRobotDisablesAlignment() {
+        startAlignment();
+        ballFrame(true, -0.6f);
+        expectMotorCommand(turnSpeed, turnSpeed);
+        instrumentation.runOnMainSync(() -> {
+            connected = false;
+            notifyBall(true, -0.6f);
+            assertFalse(alignSwitch.isChecked());
+            assertFalse(alignSwitch.isEnabled());
+            assertFalse(pad.isEnabled());
+        });
+        expectStopped();
+    }
+
+    @Test
+    public void missingFramesStopAndRequireNewActivation() {
+        startAlignment();
+        ballFrame(true, -0.6f);
+        expectMotorCommand(turnSpeed, turnSpeed);
+        SystemClock.sleep(750);
+        expectStopped();
+        instrumentation.runOnMainSync(() -> {
+            assertFalse(alignSwitch.isChecked());
+            assertFalse(alignSwitch.isEnabled());
+        });
+        ballFrame(true, -0.6f);
+        expectNoMoreCommands();
+    }
+
+    @Test
+    public void manualControlReplacesAlignment() {
+        startAlignment();
+        ballFrame(true, -0.6f);
+        expectMotorCommand(turnSpeed, turnSpeed);
+        directForwardTouch(MotionEvent.ACTION_DOWN);
+        expectMotorCommand(-driveSpeed, driveSpeed);
+        ballFrame(true, -0.6f);
+        expectMotorCommand(-driveSpeed, driveSpeed);
+        instrumentation.runOnMainSync(() -> assertFalse(alignSwitch.isChecked()));
+        directForwardTouch(MotionEvent.ACTION_UP);
+        expectStopped();
+    }
+
+    @Test
+    public void alignmentCannotStartWithoutFramesOrConnection() {
+        showFakeCamera();
+        instrumentation.runOnMainSync(() -> {
+            alignSwitch.setChecked(true);
+            assertFalse(alignSwitch.isChecked());
+            connected = false;
+            notifyBall(true, -0.6f);
+            alignSwitch.setChecked(true);
+            assertFalse(alignSwitch.isChecked());
+        });
+        expectNoMoreCommands();
+    }
+
+    @Test
+    public void imageCallbackReportsBallXAndStopsReportingAfterCameraStops() {
+        final int[] reports = {0};
+        final boolean[] found = {false};
+        final float[] x = {0};
+        instrumentation.runOnMainSync(() -> {
+            BildAnalyse analyse = new BildAnalyse(activity, (ballFound, ballX) -> {
+                reports[0]++;
+                found[0] = ballFound;
+                x[0] = ballX;
+            });
+            BildAnalyse.Ergebnis farbe = new BildAnalyse.Ergebnis();
+            BildAnalyse.Ball ball = new BildAnalyse.Ball();
+            ball.mitteX = 75;
+            ball.mitteY = 40;
+            ball.durchmesser = 20;
+            showDetection(analyse, farbe, ball);
+            assertTrue(found[0]);
+            assertEquals(0.5f, x[0], 0.001f);
+            showDetection(analyse, farbe, null);
+            assertFalse(found[0]);
+            assertEquals(0, x[0], 0.001f);
+            analyse.stoppen();
+            showDetection(analyse, farbe, ball);
+            assertEquals("Gestoppte Analyse meldet keine alten Ergebnisse", 2, reports[0]);
+        });
+    }
+
+    private void showDetection(BildAnalyse analyse, BildAnalyse.Ergebnis farbe, BildAnalyse.Ball ball) {
+        try {
+            Method method = BildAnalyse.class.getDeclaredMethod("zeigeBild",
+                    Bitmap.class, BildAnalyse.Ergebnis.class, BildAnalyse.Ball.class);
+            method.setAccessible(true);
+            method.invoke(analyse, Bitmap.createBitmap(100, 80, Bitmap.Config.ARGB_8888), farbe, ball);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private void showFakeCamera() {
+        instrumentation.runOnMainSync(() -> {
+            activity.findViewById(R.id.controls_scroll).setVisibility(View.GONE);
+            activity.findViewById(R.id.camera_panel).setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void startAlignment() {
+        showFakeCamera();
+        ballFrame(false, 0);
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Livebild und Verbindung geben den Schalter frei", alignSwitch.isEnabled());
+            alignSwitch.setChecked(true);
+            assertTrue(alignSwitch.isChecked());
+        });
+        expectMotorCommand(0, 0);
+    }
+
+    private void ballFrame(boolean found, float x) {
+        instrumentation.runOnMainSync(() -> notifyBall(found, x));
+    }
+
+    private void notifyBall(boolean found, float x) {
+        try {
+            Method method = MainActivity2.class.getDeclaredMethod("ballAusrichten", boolean.class, float.class);
+            method.setAccessible(true);
+            method.invoke(activity, found, x);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private void directForwardTouch(int action) {
+        instrumentation.runOnMainSync(() -> {
+            MotionEvent event = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, 0, 0, 0);
+            try {
+                activity.onTouch(forward, event);
+            } finally {
+                event.recycle();
+            }
+        });
     }
 
     private void allowCamera() {

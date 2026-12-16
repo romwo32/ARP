@@ -33,17 +33,19 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
     static final double MIN_BALL_FLAECHE = 200; // Konturflaeche in Pixeln
 
     private final ComponentActivity activity;
+    private final BallListener ballListener;
     private final ImageView ausgabe;
     private final TextView ergebnisText;
     // volatile macht Änderungen zwischen Kamera-Thread und UI-Thread sichtbar.
     private volatile boolean aktiv = true;
     private volatile boolean bildWartet;
 
-    BildAnalyse(ComponentActivity activity) {
+    BildAnalyse(ComponentActivity activity, BallListener ballListener) {
         if (!OpenCVLoader.initLocal()) {
             throw new IllegalStateException("OpenCV konnte nicht geladen werden");
         }
         this.activity = activity;
+        this.ballListener = ballListener;
         ausgabe = activity.findViewById(R.id.processed_image);
         ergebnisText = activity.findViewById(R.id.detection_result);
         ergebnisText.setText(R.string.detection_waiting);
@@ -102,14 +104,15 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
             return;
         }
         ausgabe.setImageBitmap(bm);
+        float xNorm = ball == null ? 0 : 2 * ball.mitteX / bm.getWidth() - 1;
         if (ball == null) {
             ergebnisText.setText(R.string.detection_none);
         } else {
-            float xNorm = 2 * ball.mitteX / bm.getWidth() - 1;
             float yNorm = 1 - 2 * ball.mitteY / bm.getHeight();
             ergebnisText.setText(activity.getString(R.string.detection_values,
                     ergebnis.anzahl, xNorm, yNorm, ball.durchmesser));
         }
+        ballListener.ballErkannt(ball != null, xNorm);
     }
 
     // Die Rechnung aus dem Skript: Pixel prüfen, Koordinaten summieren, Mittelwert bilden.
@@ -207,6 +210,10 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
         aktiv = false; // Ein bereits berechnetes Bild darf später nicht mehr erscheinen.
         ausgabe.setImageDrawable(null);
         ergebnisText.setText(R.string.detection_waiting);
+    }
+
+    interface BallListener {
+        void ballErkannt(boolean gefunden, float x);
     }
 
     static class Ball {

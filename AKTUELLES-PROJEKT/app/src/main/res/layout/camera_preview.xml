@@ -66,6 +66,14 @@
         android:text="@string/camera_retry"
         android:visibility="gone" />
 
+    <Switch
+        android:id="@+id/align_ball"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:enabled="false"
+        android:text="@string/align_ball" />
+
     <Button
         android:id="@+id/close_camera"
         android:layout_width="match_parent"
