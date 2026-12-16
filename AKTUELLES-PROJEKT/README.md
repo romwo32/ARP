@@ -4,7 +4,7 @@ Diese Version verbindet die einfache Fahrsteuerung mit Kamerabild und Roterkennu
 
 ## Öffnen und starten
 
-1. In Android Studio diesen Ordner mit `settings.gradle` öffnen: `Fernsteuerung-Einfach`.
+1. In Android Studio diesen Ordner mit `settings.gradle` öffnen: `AKTUELLES-PROJEKT`.
 2. Gradle synchronisieren. Benötigt werden JDK 21 und Android SDK 36.
 3. Handy per USB anschließen, USB-Debugging erlauben und **app** starten.
 4. Auf dem Handy **Roboter 4 Tasten** öffnen. Die ältere `MainActivity` bleibt zusätzlich vorhanden.

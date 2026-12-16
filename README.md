@@ -2,7 +2,7 @@
 
 Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB). Später soll der Roboter einen roten Ball erkennen und verfolgen.
 
-**Die aktuelle gemeinsame App liegt in [Fernsteuerung-Einfach](Fernsteuerung-Einfach).** Sie verbindet die einfache Fahrsteuerung mit Kamera und Roterkennung nach der Kursvorlage.
+**Die aktuelle gemeinsame App liegt in [AKTUELLES-PROJEKT](AKTUELLES-PROJEKT).** Sie verbindet die einfache Fahrsteuerung mit Kamera und Roterkennung nach der Kursvorlage.
 
 ## Was schon funktioniert
 
@@ -18,30 +18,30 @@ Die Farberkennung geht von einem roten Objekt aus. Sie prüft keine Ballform und
 ## In Android Studio öffnen
 
 1. Repository klonen oder herunterladen.
-2. Den Ordner **ARP/Fernsteuerung-Einfach** öffnen.
+2. Den Unterordner **AKTUELLES-PROJEKT** öffnen.
 3. Gradle synchronisieren; JDK 21 und Android SDK 36 verwenden.
 4. Handy per USB verbinden und **app** starten.
 5. Auf dem Handy **Roboter 4 Tasten** öffnen.
 
-Die [App-Anleitung](Fernsteuerung-Einfach/README.md) erklärt Bedienung, Code, Motorberechnung und Gerätetests.
+Die [App-Anleitung](AKTUELLES-PROJEKT/README.md) erklärt Bedienung, Code, Motorberechnung und Gerätetests.
 
 ## Wo steht was?
 
 | Pfad | Inhalt |
 | --- | --- |
-| [Fernsteuerung-Einfach/](Fernsteuerung-Einfach) | Aktuelle gemeinsame App. |
-| [MainActivity2.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/MainActivity2.java) | Fahrbuttons, Joystick, Bluetooth und Wechsel zur Kamera. |
-| [DriveMixer.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/DriveMixer.java) | Joystickwerte in Geschwindigkeiten der beiden Ketten umrechnen. |
-| [DrivePadView.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/DrivePadView.java) | Joystick zeichnen. |
-| [CameraPreviewController.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/CameraPreviewController.java) | Kameravorschau öffnen und schließen. |
-| [BildAnalyse.java](Fernsteuerung-Einfach/app/src/main/java/com/hbrs/BildAnalyse.java) | Pixelrechnung und Markierung des roten Objekts. |
-| `Fernsteuerung-Einfach/app/src/main/java/com/hbrs/ORB/` | Kommunikation mit dem Board. |
+| [AKTUELLES-PROJEKT/](AKTUELLES-PROJEKT) | Aktuelle gemeinsame App. |
+| [MainActivity2.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/MainActivity2.java) | Fahrbuttons, Joystick, Bluetooth und Wechsel zur Kamera. |
+| [DriveMixer.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/DriveMixer.java) | Joystickwerte in Geschwindigkeiten der beiden Ketten umrechnen. |
+| [DrivePadView.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/DrivePadView.java) | Joystick zeichnen. |
+| [CameraPreviewController.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/CameraPreviewController.java) | Kameravorschau öffnen und schließen. |
+| [BildAnalyse.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/BildAnalyse.java) | Pixelrechnung und Markierung des roten Objekts. |
+| `AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/ORB/` | Kommunikation mit dem Board. |
 | `ButtonDemo/`, `Fernsteuerung-2026-11-23/` | Frühere Versionen; bei der Zusammenführung unverändert gelassen. |
 | [PROJEKTPLAN.md](PROJEKTPLAN.md) | Planung für Ballerkennung und automatisches Folgen. |
 | Die beiden ZIP-Dateien | Frühere Projektstände und Kursmaterial. |
 
 ## Weiterarbeiten
 
-Neue Funktionen auf einem Branch entwickeln, prüfen und anschließend in die gemeinsame App übernehmen. Die alten Ordner dienen als Vergleich; neue Änderungen gehören nach `Fernsteuerung-Einfach`.
+Neue Funktionen auf einem Branch entwickeln, prüfen und anschließend in die gemeinsame App übernehmen. Die alten Ordner dienen als Vergleich; neue Änderungen gehören nach `AKTUELLES-PROJEKT`.
 
 Die ORB-Klassen stammen aus dem Kursmaterial von Thomas Breuer. Herkunftshinweise stehen in den Dateien. [MIT-Lizenz](LICENSE)
