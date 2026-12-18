@@ -1,8 +1,10 @@
 # ARP – Android Robotic Project
 
-Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB). Die App erkennt rote Ballkandidaten mit OpenCV; automatisches Folgen ist noch geplant.
+Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB).
 
-**Die aktuelle gemeinsame App liegt in [AKTUELLES-PROJEKT](AKTUELLES-PROJEKT).** Sie verbindet die einfache Fahrsteuerung mit Kamera, bestehender Roterkennung und anschließender Konturprüfung mit OpenCV.
+**[BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL)** ist die separat installierbare Version zum Testen der autonomen Fahrt. Sie wählt den rundesten roten Kandidaten, schätzt den Abstand nach einer Messung bei 50 cm und folgt dem Ball. [Zur Anleitung und zum Testablauf](BALLVERFOLGUNG-FINAL/README.md)
+
+**[AKTUELLES-PROJEKT](AKTUELLES-PROJEKT)** bleibt als bisherige gemeinsame App erhalten. Die folgenden Abschnitte beschreiben diese Version mit automatischer Ausrichtung.
 
 ## Was schon funktioniert
 

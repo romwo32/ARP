@@ -1,0 +1,10 @@
+<resources>
+    <string name="turn_left">Links drehen</string>
+    <string name="turn_right">Rechts drehen</string>
+    <string name="connected_controls">Verbunden. Joystick oder Richtungstaste gedrückt halten. Loslassen stoppt.</string>
+    <string name="pad_title">Joystick</string>
+    <string name="pad_description">Joystick: oben vorwärts, unten rückwärts, seitlich drehen. Loslassen stoppt.</string>
+    <string name="pad_hint">Gedrückt halten und ziehen. Mitte oder Loslassen = Stopp.</string>
+    <string name="pad_left">Links</string>
+    <string name="pad_right">Rechts</string>
+</resources>
