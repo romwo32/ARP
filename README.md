@@ -1,5 +1,7 @@
 # ARP – Android Robotic Project
 
+**[Aufgabenplan für Roman und Daniel](PROJEKTPLAN.md)** · In Android Studio den Ordner [BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL) öffnen. Das ist die App, an der wir weiterarbeiten. Die Prüfung am Fahrzeug steht aus.
+
 Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB).
 
 **[BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL)** ist die separat installierbare Version zum Testen der autonomen Fahrt. Sie wählt den rundesten roten Kandidaten, schätzt den Abstand nach einer Messung bei 50 cm und folgt dem Ball. [Zur Anleitung und zum Testablauf](BALLVERFOLGUNG-FINAL/README.md)
@@ -40,11 +42,11 @@ Die [App-Anleitung](AKTUELLES-PROJEKT/README.md) erklärt Bedienung, Code, Motor
 | [BildAnalyse.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/BildAnalyse.java) | Pixelrechnung und Markierung des roten Objekts. |
 | `AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/ORB/` | Kommunikation mit dem Board. |
 | `ButtonDemo/`, `Fernsteuerung-2026-11-23/` | Frühere Versionen; bei der Zusammenführung unverändert gelassen. |
-| [PROJEKTPLAN.md](PROJEKTPLAN.md) | Planung für Ballerkennung und automatisches Folgen. |
+| [PROJEKTPLAN.md](PROJEKTPLAN.md) | Arbeitsteilung, offene Tests und Abgabe. |
 | Die beiden ZIP-Dateien | Frühere Projektstände und Kursmaterial. |
 
 ## Weiterarbeiten
 
-Neue Funktionen auf einem Branch entwickeln, prüfen und anschließend in die gemeinsame App übernehmen. Die alten Ordner dienen als Vergleich; neue Änderungen gehören nach `AKTUELLES-PROJEKT`.
+Neue Funktionen auf einem Branch entwickeln, prüfen und anschließend in die gemeinsame App übernehmen. Die alten Ordner dienen als Vergleich; neue Änderungen zur Ballverfolgung gehören nach `BALLVERFOLGUNG-FINAL`. Der [frühere ML-Entwurf](docs/Projektplan-2026-11-18.md) bleibt als historische Planung erhalten.
 
 Die ORB-Klassen stammen aus dem Kursmaterial von Thomas Breuer. Herkunftshinweise stehen in den Dateien. [MIT-Lizenz](LICENSE)
