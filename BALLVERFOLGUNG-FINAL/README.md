@@ -4,6 +4,8 @@ Diese Version lässt einen Kettenroboter einem roten Ball folgen. Die Rückkamer
 
 Die App heißt **ARP Ballverfolgung**. Dank eigener Android-Paketkennung kannst du sie zusammen mit der [bisherigen Version](../AKTUELLES-PROJEKT) installieren. Die beiden Apps sollten den Roboter jeweils einzeln bedienen.
 
+**Ohne echten Ball testen** · Die Android-Tests erzeugen bereits künstliche Bilder. Der interaktive Modus ist noch geplant. [Auftrag und Abnahmetests für die Ballsimulation](BALLSIMULATION.md)
+
 ## In Android Studio starten
 
 1. Das Repository klonen und über **File → Open** den Ordner **BALLVERFOLGUNG-FINAL** öffnen. Hier liegt `settings.gradle`.
