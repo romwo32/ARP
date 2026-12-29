@@ -1,11 +1,11 @@
 <resources>
     <string name="open_camera">Kamera und Ballverfolgung</string>
     <string name="camera_processed">Kamerabild mit gelbem Kreis um den Ball und zwei Linien für die Mitte</string>
-    <string name="detection_waiting">Warte auf ein Kamerabild …</string>
+    <string name="detection_waiting">Warte auf ein Bild …</string>
     <string name="detection_none">Kein vollständiger roter Ball im Bild</string>
     <string name="detection_values">%1$s · Ø %2$.0f px</string>
     <string name="with_distance">%1$s · ca. %2$d cm</string>
-    <string name="detection_error">Bild fehlt. Kamera erneut öffnen.</string>
+    <string name="detection_error">Bildfehler · gestoppt</string>
     <string name="camera_starting">Kamera wird gestartet …</string>
     <string name="camera_live">Für „Folgen“ den Ball mittig in 50 cm Abstand halten und „50 cm merken“ tippen.</string>
     <string name="calibrated">Bei 50 cm gemessen · Ø %1$.0f px · Ziel %2$d cm</string>

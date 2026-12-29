@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/camera_panel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:fitsSystemWindows="true">
+
+    <TextView style="@style/SimText"
+        android:background="#FFE09C"
+        android:text="@string/sim_banner"
+        android:textStyle="bold"
+        android:padding="10dp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp">
+
+            <ImageView
+                android:id="@id/processed_image"
+                android:layout_width="match_parent"
+                android:layout_height="220dp"
+                android:background="#152432"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/sim_image" />
+
+            <TextView style="@style/SimText" android:id="@+id/position" />
+            <TextView style="@style/SimText" android:id="@id/detection_result"
+                android:textSize="18sp" android:textStyle="bold" />
+            <TextView style="@style/SimText" android:id="@id/camera_status"
+                android:text="@string/sim_drag" />
+            <TextView style="@style/SimText" android:id="@+id/permission_hint"
+                android:textColor="#075C66" />
+
+            <LinearLayout style="@style/SimRow">
+                <Button style="@style/SimButton" android:id="@id/reference" android:text="@string/reference" />
+                <Button style="@style/SimButton" android:id="@id/align_ball" android:text="@string/align_ball" />
+                <Button style="@style/SimButton" android:id="@id/follow_ball" android:text="@string/follow_ball" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/SimRow">
+                <TextView style="@style/SimText" android:id="@+id/size_label" android:text="@string/sim_size_title"
+                    android:layout_width="148dp" android:gravity="start" android:labelFor="@+id/diameter" />
+                <SeekBar android:id="@id/diameter" android:max="200"
+                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" />
+            </LinearLayout>
+            <LinearLayout style="@style/SimRow">
+                <TextView style="@style/SimText" android:id="@+id/light_label" android:text="@string/sim_light_title"
+                    android:layout_width="148dp" android:gravity="start" android:labelFor="@+id/brightness" />
+                <SeekBar android:id="@id/brightness" android:max="255"
+                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/SimRow">
+                <CheckBox android:id="@+id/hide_ball" android:text="@string/sim_hide"
+                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:minHeight="48dp" />
+                <CheckBox android:id="@+id/pause_frames" android:text="@string/sim_pause"
+                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:minHeight="48dp" />
+            </LinearLayout>
+            <LinearLayout style="@style/SimRow">
+                <Button style="@style/SimButton" android:id="@+id/virtual_connection"
+                    android:layout_weight="1.5" android:text="@string/sim_disconnect" />
+                <Button style="@style/SimButton" android:id="@+id/reset" android:text="@string/sim_reset" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <TextView style="@style/SimText" android:id="@id/drive_state"
+        android:accessibilityLiveRegion="polite" android:textStyle="bold" android:textSize="17sp" />
+    <TextView style="@style/SimText" android:id="@+id/motors"
+        android:fontFamily="monospace" android:textSize="20sp" android:textStyle="bold" />
+    <LinearLayout style="@style/SimRow" android:padding="6dp">
+        <Button style="@style/SimButton" android:id="@id/close_camera"
+            android:minHeight="56dp" android:text="@string/close_camera" />
+        <Button style="@style/SimButton" android:id="@id/stop"
+            android:layout_weight="2" android:minHeight="56dp"
+            android:text="@string/stop" android:textSize="22sp" android:textStyle="bold"
+            android:backgroundTint="#B51F35" android:textColor="#FFFFFF" />
+    </LinearLayout>
+</LinearLayout>

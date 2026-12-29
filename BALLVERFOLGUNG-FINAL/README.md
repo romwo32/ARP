@@ -4,7 +4,7 @@ Diese Version lässt einen Kettenroboter einem roten Ball folgen. Die Rückkamer
 
 Die App heißt **ARP Ballverfolgung**. Dank eigener Android-Paketkennung kannst du sie zusammen mit der [bisherigen Version](../AKTUELLES-PROJEKT) installieren. Die beiden Apps sollten den Roboter jeweils einzeln bedienen.
 
-**Ohne echten Ball testen** · Die Android-Tests erzeugen bereits künstliche Bilder. Der interaktive Modus ist noch geplant. [Auftrag und Abnahmetests für die Ballsimulation](BALLSIMULATION.md)
+**Ohne Roboter testen** · Starte die Debug-Version und wähle [Ball simulieren](#ball-simulieren). Dafür reichen ein Android-Handy oder ein Emulator.
 
 ## In Android Studio starten
 
@@ -13,7 +13,38 @@ Die App heißt **ARP Ballverfolgung**. Dank eigener Android-Paketkennung kannst 
 3. Das Handy als Gerät auswählen und **app ▶** starten. Mit drahtlosem Debugging oder der fertig gebauten APK geht das auch ohne USB-Kabel.
 4. Zum manuellen Installieren die Datei `app/build/outputs/apk/debug/app-debug.apk` nach dem Build auf das Handy übertragen und öffnen.
 
-## So testest du Schritt für Schritt
+## Ball simulieren
+
+1. Öffne in Android Studio **BALLVERFOLGUNG-FINAL**. Wähle im Fenster **Build Variants** für **app** die Variante **debug**.
+2. Wähle ein Android-Handy oder starte unter **Device Manager** ein virtuelles Handy. Getestet wurde ein emuliertes Pixel 5 mit Android 11 (API 30, x86_64). Klicke auf **app ▶**. Alternativ kannst du die [Debug-APK selbst bauen](#tests) und auf dem Handy öffnen.
+3. Tippe auf dem Startbildschirm direkt auf **Ball simulieren**. Du brauchst keine Berechtigungen. Der gelbe Balken **SIMULATION · keine Motorverbindung** bleibt sichtbar. Eine laufende oder bestehende Roboterverbindung sperrt den Einstieg. In der Release-Version fehlt der Knopf.
+4. Lass den roten Ball mittig bei **80 px** und tippe auf **50 cm merken**. Schiebe **Durchmesser** auf **40 px**. Die Erkennung sollte jetzt etwa **100 cm** anzeigen.
+5. Tippe auf **Folgen**. Drei Sekunden lang bleiben M1 und M4 bei 0. Dann fahren beide logisch mit 350. Ziehe den Ball mit Maus oder Finger nach links und rechts. Die Anzeige unter dem Bild zeigt die vorgegebene Position in Pixeln. Die fett gedruckte Zeile zeigt die Messung der Bilderkennung.
+6. Tippe auf **Stopp**, dann auf **Nur ausrichten**. Mittig stehen beide Motoren. Außerhalb der blauen Linien drehen die Ketten gegeneinander. **Stopp** funktioniert auch während des Countdowns.
+
+[Beispiel aus dem Emulator mit einer Rechtskurve](docs/ballsimulation.png)
+
+### Versuche für das Protokoll
+
+Beginne jeden Fahrversuch mit sichtbarem Ball und aktiver virtueller Verbindung. Verwende die 80-px-Referenz und starte **Folgen**. Notiere jeweils die Eingabe, die erkannte Seite, den gemessenen Durchmesser, den simulierten Abstand, den Fahrzustand und M1 / M4. Die [Abnahmetabelle](BALLSIMULATION.md#abnahme) enthält die Sollwerte.
+
+| Eingabe | Beobachtung |
+| --- | --- |
+| Bei 40 px den Ball über x = 100, 250, 320, 390 und 540 ziehen | Die Fahrt wechselt von Linksdrehung über Linkskurve, Geradeausfahrt und Rechtskurve zur Rechtsdrehung. |
+| Mittig den Durchmesser auf 67, 105, 93 und 83 px stellen | Etwa 60, 38, 43 und 48 cm. Bei 38 cm hält die Fahrt an, bei 43 cm bleibt sie stehen, bei 48 cm geht es weiter. |
+| **Ball ausblenden**, Ball über den Rand ziehen oder die **Helligkeit** auf 50 oder weniger setzen | Bilder treffen weiter ein. Beim ersten Bild ohne vollständige Erkennung endet die Fahrt. |
+| **Bilder pausieren** | Es kommen keine Bilder mehr an. 500 ms nach dem letzten Bild endet die Fahrt. |
+| **Verbindung trennen** oder zu einer anderen App wechseln | Die Automatik stoppt und beide Werte fallen auf 0. |
+
+Nach einem Abbruch zuerst die Ursache beheben und dann die gewünschte Automatik neu starten. **Zurücksetzen** stellt den hellen 80-px-Ball in die Mitte, aktiviert die virtuelle Verbindung und löscht die Referenz. **Zurück** beendet die Simulation. Die Kamera braucht eine eigene Messung.
+
+### Wie die Simulation funktioniert
+
+[BallSimulation.java](app/src/debug/java/com/hbrs/BallSimulation.java) erzeugt auch bei ruhendem Ball fortlaufend RGB-Bilder mit 640 × 480 Pixeln und einem Zeitstempel der monotonen Android-Uhr. Die Regler verändern nur das Bild. Wie im Kamerabetrieb erstellt `BildAnalyse` mit `BallErkennung` die HSV-Maske und sucht mit OpenCV die Kontur. Erst danach zeichnet die App die Markierungen ein. Für den Versuch gelten die Standardfarbwerte.
+
+`BallModus` und `BallFahrt` bestimmen aus den erkannten Werten die logischen Kettengeschwindigkeiten. Die virtuelle Ausgabe schreibt diese Werte ausschließlich in die Anzeige. Eine Änderung der Motorwerte bewegt den Ball im Bild nicht. Die Simulation prüft damit die Erkennung und die Befehle. Ob sich der Roboter wie erwartet bewegt und rechtzeitig bremst, muss am Fahrzeug gemessen werden.
+
+## So testest du mit Kamera und Roboter
 
 ### 1 · Zuerst das Bild prüfen
 
@@ -108,14 +139,24 @@ Beim Drehen auf der Stelle laufen die Ketten gegeneinander. In der Kurve laufen 
 In PowerShell aus diesem Ordner
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest :app:lintDebug
 ```
 
-Die lokalen Tests prüfen unter anderem HSV-Grenzen, Farbkalibrierung, Joystick, Countdown, Abstand und beide Toleranzbereiche. Für die Gerätetests ein Android-Handy mit Kamera auswählen und das Board ausgeschaltet lassen. Die Tests simulieren die Bluetooth-Verbindung.
+Unter Linux und macOS ersetzt du `.\gradlew.bat` durch `./gradlew`. Die Debug-APK liegt unter `app/build/outputs/apk/debug/app-debug.apk`.
+
+Die lokalen Tests prüfen unter anderem HSV-Grenzen, Farbkalibrierung, Joystick, Countdown, Abstand und beide Toleranzbereiche. Für die gesamte Testsuite einen Emulator mit virtueller Rückkamera oder ein Android-Handy mit Kamera auswählen und das Board ausgeschaltet lassen. Die Tests simulieren die Bluetooth-Verbindung.
 
 ```powershell
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
+
+Für die fünf Simulator-Tests allein reicht ein Emulator. [BallSimulationTest.java](app/src/androidTest/java/com/hbrs/BallSimulationTest.java) öffnet die Simulation über den Startknopf, bedient die Regler, zieht den Ball und überwacht jeden Aufruf von `ORB.setMotor` einschließlich Nullbefehlen.
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.hbrs.BallSimulationTest"
+```
+
+[Testergebnisse und offene Hardwareversuche](BALLSIMULATION.md#testprotokoll)
 
 [BallErkennungTest.java](app/src/androidTest/java/com/hbrs/BallErkennungTest.java) enthält auch eine Messreihe mit 300 künstlichen Bildern bei 640 × 480 Pixeln. Position, Größe und Helligkeit ändern sich, dazu kommen je 200 zufällig gesetzte rote Störpixel. Im PC-Versuch mit OpenCV 4.9 wurden alle 300 Bälle innerhalb der Testtoleranz erkannt. Gemessen wurden rund 1 ms im Median für Farbmaske und Kontursuche. Aufnahme, Anzeige, Bluetooth und Motoren sind in dieser Zeit nicht enthalten.
 
