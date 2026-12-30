@@ -1,6 +1,12 @@
 # ARP – Android Robotic Project
 
-**[Aufgabenplan für Roman und Daniel](PROJEKTPLAN.md)** · In Android Studio den Ordner [BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL) öffnen. Das ist die App, an der wir weiterarbeiten. Die Prüfung am Fahrzeug steht aus.
+## Aktueller Entwicklungsstand · 30.12.2026
+
+**[ARP-Android-Test](ARP-Android-Test)** ist der Ausgangspunkt für die weitere Entwicklung des virtuellen Fahrtests. Das ganze Repository klonen und in Android Studio den Ordner `ARP-Android-Test` öffnen. Das Modul **handy** auf einem virtuellen Android-Gerät starten. Die Startklasse heißt `TestActivity`.
+
+Der Roboter folgt dem Ball ohne Countdown, sucht ihn bei Verlust bis zu 360° und hält nach einer erfolglosen Runde an. Diese Erweiterungen laufen im Fahrtest. Die gemeinsame Android-App liegt in [BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL). Beide Ordner zusammen behalten.
+
+**Geprüft am 30.12.2026** · Debug-Build und lokale Tests. Die Prüfung am Fahrzeug steht aus. [Aufgabenplan für Roman und Daniel](PROJEKTPLAN.md)
 
 Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB).
 
@@ -20,7 +26,7 @@ Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic B
 
 Die HSV-Farbprüfung bleibt erhalten. OpenCV prüft die Konturen der Farbmaske auf Kreisförmigkeit über 0,85 und mindestens 200 Pixel² Fläche. Von den passenden Kandidaten wird der größte ausgewählt. Das ist eine einfache Formprüfung: Eine rote kreisförmige Scheibe kann ebenfalls passen. Nur der bewusst eingeschaltete Modus **Am Ball ausrichten** darf Drehbefehle auslösen. Er stoppt in der Bildmitte oder ohne erkannten Ball; vorwärts fährt der Roboter dabei nicht. Kamera und Fahrt müssen auf dem verwendeten Handy mit dem Roboter geprüft werden.
 
-## In Android Studio öffnen
+## Frühere Version AKTUELLES-PROJEKT in Android Studio öffnen
 
 1. Repository klonen oder herunterladen.
 2. Den Unterordner **AKTUELLES-PROJEKT** öffnen.

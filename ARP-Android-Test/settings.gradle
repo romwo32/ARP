@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = 'ARP-Android-Test'
+include ':handy', ':original'
+
+def basis = file('../ARP-Final/BALLVERFOLGUNG-FINAL/app')
+if (!basis.isDirectory()) basis = file('../BALLVERFOLGUNG-FINAL/app')
+if (!new File(basis, 'build.gradle').exists()) throw new GradleException('BALLVERFOLGUNG-FINAL/app fehlt')
+project(':original').projectDir = basis
