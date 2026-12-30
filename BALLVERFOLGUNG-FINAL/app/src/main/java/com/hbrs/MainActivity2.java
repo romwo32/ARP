@@ -25,7 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity2 extends ComponentActivity
-        implements View.OnClickListener, View.OnTouchListener {
+        implements View.OnClickListener, View.OnTouchListener, BallModus.Antrieb {
     private static final int DRIVE_SPEED = 1000;
     private static final int REFRESH_MS = 100;
     private static final int BLUETOOTH_PERMISSION = 1;
@@ -57,7 +57,6 @@ public class MainActivity2 extends ComponentActivity
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main2);
-        orb = new ORB(this);
 
         verbindenButton = findViewById(R.id.connect);
         vorwaertsButton = findViewById(R.id.forward);
@@ -82,13 +81,14 @@ public class MainActivity2 extends ComponentActivity
 
         steuerung = findViewById(R.id.controls_scroll);
         kameraAnsicht = findViewById(R.id.camera_panel);
-        ballModus = new BallModus(this);
+        ballModus = new BallModus(this, this);
         bild = new KameraEinstellungen(this);
         kamera = new CameraPreviewController(this, ballModus::neuesBild);
         findViewById(R.id.camera_settings).setOnClickListener(v -> bild.oeffnen(this::kameraStarten));
         findViewById(R.id.open_camera).setOnClickListener(this);
         findViewById(R.id.close_camera).setOnClickListener(this);
         findViewById(R.id.camera_retry).setOnClickListener(this);
+        StartExtras.einrichten(this);
         getOnBackPressedDispatcher().addCallback(this, kameraZurueck);
     }
 
@@ -132,11 +132,24 @@ public class MainActivity2 extends ComponentActivity
         kameraZurueck.setEnabled(false);
     }
 
-    boolean verbunden() {
-        return orb.orb_BT.isConnected() && verbindenButton.isEnabled();
+    @Override
+    public boolean verbunden() {
+        return orb != null && orb.orb_BT.isConnected() && verbindenButton.isEnabled();
     }
 
-    void verbindungVerloren() {
+    boolean roboterFrei() {
+        if (!verbindenButton.isEnabled() || aktiveSteuerung != null) return false;
+        if (orb == null) return true;
+        if (orb.orb_BT.isConnected() || orb.orb_USB.isConnected()) return false;
+        // Auch den Sendethread einer abgebrochenen Verbindung vor dem Wechsel beenden.
+        orb.close();
+        orb = null;
+        verbindungVerloren();
+        return true;
+    }
+
+    @Override
+    public void verbindungVerloren() {
         if (joystick.isEnabled()) {
             bedienungFreigeben(false);
             statusText.setText(R.string.disconnected);
@@ -178,7 +191,8 @@ public class MainActivity2 extends ComponentActivity
         fahrWiederholung.run();
     }
 
-    void motoren(int links, int rechts) {
+    @Override
+    public void motoren(int links, int rechts) {
         // Fahrtrichtung tauschen soll die Drehung auf der Stelle unverändert lassen.
         int linkeKette = fahrtTauschen.isChecked() ? -rechts : links;
         int rechteKette = fahrtTauschen.isChecked() ? -links : rechts;
@@ -239,7 +253,7 @@ public class MainActivity2 extends ComponentActivity
             if (aktiveSteuerung == null) {
                 return;
             }
-            if (!orb.orb_BT.isConnected()) {
+            if (!verbunden()) {
                 anhalten();
                 verbindungVerloren();
                 return;
@@ -354,6 +368,8 @@ public class MainActivity2 extends ComponentActivity
         bedienungFreigeben(false);
         verbindenButton.setEnabled(false);
         statusText.setText(R.string.connecting);
+        // Erst beim echten Verbindungsversuch USB, Bluetooth und ORB initialisieren.
+        if (orb == null) orb = new ORB(this);
 
         // Verbinden dauert eventuell etwas: Der Bildschirm soll dabei bedienbar bleiben.
         bluetoothArbeit.execute(() -> {
@@ -402,7 +418,7 @@ public class MainActivity2 extends ComponentActivity
     protected void onDestroy() {
         anhalten();
         kamera.schliessen();
-        bluetoothArbeit.execute(orb::close);
+        if (orb != null) bluetoothArbeit.execute(orb::close);
         bluetoothArbeit.shutdown();
         super.onDestroy();
     }

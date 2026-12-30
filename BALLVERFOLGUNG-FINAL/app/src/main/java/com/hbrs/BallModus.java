@@ -9,9 +9,19 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-// Verbindet die Kamera mit dem Fahrprogramm. Alle Methoden laufen auf dem UI-Thread.
+import androidx.activity.ComponentActivity;
+
+// Verbindet die Bildanalyse mit dem Fahrprogramm. Alle Methoden laufen auf dem UI-Thread.
 final class BallModus {
-    private final MainActivity2 app;
+    interface Antrieb {
+        boolean verbunden();
+        void motoren(int links, int rechts);
+        default void verbindungVerloren() {}
+        default void freigabe(boolean aktiv, boolean erkannt, boolean kalibriert) {}
+    }
+
+    private final ComponentActivity app;
+    private final Antrieb antrieb;
     private final Button ausrichten, folgen, messen, einstellungen;
     private final TextView messung, zustand;
     private final Handler timer = new Handler(Looper.getMainLooper());
@@ -21,7 +31,8 @@ final class BallModus {
     private float x, durchmesser, referenzPx;
     private long bildZeit = -1;
 
-    BallModus(MainActivity2 app) {
+    BallModus(ComponentActivity app, Antrieb antrieb) {
+        this.antrieb = antrieb;
         this.app = app;
         messung = app.findViewById(R.id.detection_result);
         zustand = app.findViewById(R.id.drive_state);
@@ -44,10 +55,10 @@ final class BallModus {
     void zuruecksetzen() {
         referenzPx = 0;
         bildFehlt(R.string.stopped);
-        if (!app.verbunden()) zustand.setText(R.string.disconnected);
+        if (!antrieb.verbunden()) zustand.setText(R.string.disconnected);
     }
 
-    private void bildFehlt(int grund) {
+    void bildFehlt(int grund) {
         timer.removeCallbacks(timeout);
         ImageView bild = app.findViewById(R.id.processed_image);
         bild.setImageDrawable(null);
@@ -57,17 +68,25 @@ final class BallModus {
         messung.setText(R.string.detection_waiting);
     }
 
+    void bilderPausiert() {
+        // Keine neue Messung oder Fahrt mit dem letzten Bild. Der Timeout läuft weiter.
+        durchmesser = 0;
+        tastenAktualisieren();
+    }
+
     private boolean ballDa() {
         return durchmesser > 0 && BallFahrt.frisch(bildZeit, SystemClock.elapsedRealtime());
     }
 
     private void tastenAktualisieren() {
-        boolean bereit = fahrt == null && ballDa();
-        boolean startklar = bereit && app.verbunden();
+        boolean erkannt = ballDa();
+        boolean bereit = fahrt == null && erkannt;
+        boolean startklar = bereit && antrieb.verbunden();
         messen.setEnabled(bereit && Math.abs(x) <= BallFahrt.MITTE);
         ausrichten.setEnabled(startklar);
         folgen.setEnabled(startklar && referenzPx > 0);
-        einstellungen.setEnabled(fahrt == null);
+        if (einstellungen != null) einstellungen.setEnabled(fahrt == null);
+        antrieb.freigabe(fahrt != null, erkannt, referenzPx > 0);
     }
 
     private void messen() {
@@ -79,9 +98,9 @@ final class BallModus {
     }
 
     private void starten(boolean folgen) {
-        if (fahrt != null || !app.hasWindowFocus() || !app.verbunden() || !ballDa()) return;
+        if (fahrt != null || !app.hasWindowFocus() || !antrieb.verbunden() || !ballDa()) return;
         if (folgen && referenzPx <= 0) return;
-        app.motoren(0, 0);
+        antrieb.motoren(0, 0);
         folgt = folgen;
         fahrt = new BallFahrt(folgen, referenzPx, SystemClock.elapsedRealtime());
         zustand.setKeepScreenOn(true);
@@ -90,7 +109,7 @@ final class BallModus {
     }
 
     void stoppen(int grund) {
-        if (fahrt != null) app.motoren(0, 0);
+        if (fahrt != null) antrieb.motoren(0, 0);
         fahrt = null;
         zustand.setKeepScreenOn(false);
         zustand.setText(grund);
@@ -114,10 +133,10 @@ final class BallModus {
         zeigeMessung();
         tastenAktualisieren();
 
-        if (!app.verbunden()) {
+        if (!antrieb.verbunden()) {
             if (fahrt != null) stoppen(R.string.disconnected);
             else zustand.setText(R.string.disconnected);
-            app.verbindungVerloren();
+            antrieb.verbindungVerloren();
             return;
         }
         if (fahrt == null) return;
@@ -131,7 +150,7 @@ final class BallModus {
             return;
         }
         BallFahrt.Befehl befehl = fahrt.entscheide(x, durchmesser, zeit);
-        app.motoren(befehl.links, befehl.rechts);
+        antrieb.motoren(befehl.links, befehl.rechts);
         zustand.setText(switch (befehl) {
             case LINKS -> R.string.turning_left;
             case RECHTS -> R.string.turning_right;

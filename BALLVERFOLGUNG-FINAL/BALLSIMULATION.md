@@ -1,8 +1,8 @@
-# Auftrag für den Coding-Agenten · Interaktive Ballsimulation
+# Interaktive Ballsimulation
 
-**Status am 29.12.2026** · Geplant. Die aktuelle App braucht für das Livebild eine Kamera. Die künstlichen Ballbilder in den Android-Tests sind bisher nur während der Tests verfügbar.
+**Stand 29.12.2026** · In der Debug-Variante umgesetzt. [Startanleitung](README.md#ball-simulieren) · [Screenshot](docs/ballsimulation.png) · [Testprotokoll](#testprotokoll)
 
-## Ziel
+## Ursprünglicher Auftrag
 
 Implementiere im Android-Projekt `BALLVERFOLGUNG-FINAL` auf einem eigenen Branch einen Debug-Modus **Ball simulieren**. Auf dem Android-Emulator oder einem Android-Handy soll man ohne Kamera, Bluetooth, ORB und echten Ball sehen, was die Bildanalyse erkennt und welche Fahrbefehle daraus entstehen. Die Simulation läuft innerhalb der App. Für den Start auf einem PC braucht man weiterhin einen funktionierenden Android-Emulator.
 
@@ -43,3 +43,25 @@ Ergänze automatische Tests für die obigen Übergänge und prüfe mit einer üb
 ```
 
 Aktualisiere die README mit dem tatsächlichen Startweg und liefere im Pull Request einen Screenshot oder eine kurze Aufnahme mit sichtbarer Simulationskennzeichnung. Dokumentiere ausgeführte, fehlgeschlagene und übersprungene Tests getrennt. Kalibrierung, Bremsweg und Fahrversuche am echten Roboter bleiben offen.
+
+## Testprotokoll
+
+Testumgebung am 29.12.2026 · JDK 21, Gradle 8.13, Android SDK 36, OpenCV 4.13.0 und Android-Emulator mit dem Geräteprofil Pixel 5 (Android 11, API 30, x86_64). Die Gradle-Aufrufe aus dem Abschnitt „Übergabe“ liefen unter Linux mit `./gradlew`.
+
+### Ausgeführt und bestanden
+
+- **Build** · Debug-APK, unsignierte Release-APK und Test-APK erstellt. Lint meldete 0 Fehler und 25 Warnungen. Eine davon betrifft die Touch-Bedienung des Simulationsbilds. Das Bild besitzt zusätzlich eine Klickaktion zum Zentrieren.
+- **Lokale Tests** · 22 Tests bestanden. Die Logiktests schließen die exakten Grenzen von 40 und 45 cm, die drei Sekunden Countdown und den Bildausfall bei 500 ms ein.
+- **Simulator** · Die fünf Tests in [BallSimulationTest.java](app/src/androidTest/java/com/hbrs/BallSimulationTest.java) liefen auch separat erfolgreich. Bei der Fahrt, beim Stopp und beim Verlassen verzeichnete die überwachte ORB-Ausgabe insgesamt 0 Motoraufrufe.
+- **APK-Vergleich** · In der Debug-APK sind die Klasse `BallSimulation`, ihr Manifest-Eintrag, das Layout, der Einstiegstext und die Kennzeichnung vorhanden. In der Release-APK fehlen alle fünf.
+- **Gesamter Gerätelauf** · 54 von 54 Tests bestanden, 0 übersprungen. Darin enthalten sind die fünf Simulator-Tests sowie die bisherigen Tests für OpenCV, Kamera, Joystick, Tasten und Motorprotokoll.
+- **Manuelle Kontrolle** · Die Simulation startete ohne Kameraberechtigung. Bei 40 px und x = 392 zeigte sie etwa 100 cm, Rechtskurve und M1 / M4 = 350 / 175. Nach dem Wechsel zum Android-Startbildschirm und zurück blieb sie bei 0 / 0. Anschließend zeigte CameraX das Bild der emulierten Rückkamera und verlangte eine neue Referenz.
+- **Messreihe im Emulator** · Bei 300 Bildern mit jeweils 200 roten Störpixeln lagen alle Erkennungen in der Testtoleranz. Der Median betrug 0,59 ms, das 95. Perzentil 0,62 ms. Diese Zeiten umfassen Farbmaske und Kontursuche auf dem Emulator. Die tatsächliche Bildrate des Handys muss separat gemessen werden.
+
+### Fehlgeschlagene oder abgebrochene Läufe
+
+Der erste Gerätelauf brach nach 22 von 49 Tests ab, als der Emulator beendet wurde. Ein Zwischenbuild scheiterte an einem veralteten Verweis auf eine umbenannte Textressource. Nach dem unabhängigen Start des Emulators und der Korrektur des Verweises wurden Build und Tests wiederholt.
+
+### Übersprungen und offen
+
+Ohne Roboter und echte Handykamera bleiben die Kalibrierung mit Maßband, die Drehrichtung der Ketten, die reale Bluetooth-Verbindung einschließlich Funkabbruch, der Bremsweg und die Fahrversuche offen. Die angezeigten Werte sind logische Befehle vor der Anpassung an die Motormontage.

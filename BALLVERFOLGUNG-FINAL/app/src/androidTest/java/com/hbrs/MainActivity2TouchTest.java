@@ -27,6 +27,7 @@ import java.nio.ByteOrder;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class MainActivity2TouchTest {
@@ -82,7 +83,9 @@ public class MainActivity2TouchTest {
         // Der Test liest die ORB-Pakete selbst, deshalb zuerst den Sendethread beenden.
         Field orbField = MainActivity2.class.getDeclaredField("orb");
         orbField.setAccessible(true);
-        orb = (ORB) orbField.get(activity);
+        assertNull(orbField.get(activity));
+        orb = new ORB(activity);
+        orbField.set(activity, orb);
         orb.close();
         Field threadField = ORB.class.getDeclaredField("mainThread");
         threadField.setAccessible(true);

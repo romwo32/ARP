@@ -1,0 +1,47 @@
+<resources>
+    <item type="id" name="open_simulation" />
+    <string name="open_simulation">Ball simulieren</string>
+    <string name="robot_busy">Simulation gesperrt. Eine Roboterverbindung besteht oder wird aufgebaut.</string>
+    <string name="sim_banner">SIMULATION · keine Motorverbindung</string>
+    <string name="sim_image">Ball verschieben. Mit der Eingabetaste zentrieren.</string>
+    <string name="sim_position">Vorgabe x %1$d · y %2$d · Abstand simuliert</string>
+    <string name="sim_size_title">Durchmesser</string>
+    <string name="sim_light_title">Helligkeit</string>
+    <string name="sim_size">Durchmesser %1$d px</string>
+    <string name="sim_light">Helligkeit %1$d</string>
+    <string name="sim_hide">Ball ausblenden</string>
+    <string name="sim_pause">Bilder pausieren</string>
+    <string name="sim_disconnect">Verbindung trennen</string>
+    <string name="sim_connect">Verbindung herstellen</string>
+    <string name="sim_reset">Zurücksetzen</string>
+    <string name="sim_motors">M1  %1$d     /     M4  %2$d</string>
+    <string name="sim_drag">Ball im Bild mit Finger oder Maus verschieben</string>
+    <string name="sim_offline">Folgen gesperrt · Verbindung herstellen</string>
+    <string name="sim_no_ball">Folgen gesperrt · kein aktuell erkannter Ball</string>
+    <string name="sim_no_frames">Folgen gesperrt · Bilder fortsetzen</string>
+    <string name="sim_no_reference">Folgen gesperrt · mittig „50 cm merken“</string>
+    <string name="sim_active">Automatik aktiv · vor Moduswechsel stoppen</string>
+    <string name="sim_ready">Folgen bereit</string>
+    <style name="SimButton" parent="android:style/Widget.Material.Button">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">4dp</item>
+    </style>
+    <style name="SimRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+    <style name="SimText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">#213444</item>
+        <item name="android:padding">3dp</item>
+    </style>
+</resources>

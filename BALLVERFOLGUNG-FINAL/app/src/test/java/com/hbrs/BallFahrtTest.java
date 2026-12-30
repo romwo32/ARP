@@ -58,6 +58,16 @@ public class BallFahrtTest {
     }
 
     @Test
+    public void exactThresholdsAndRestartAfterWaiting() {
+        // 90 px bei 50 cm ergeben exakt 45 cm bei 100 px.
+        BallFahrt fahrt = new BallFahrt(true, 90, 0);
+        assertEquals(GERADE, fahrt.entscheide(0, 75, 3000));   // 60 cm
+        assertEquals(HALT, fahrt.entscheide(0, 112.5f, 3100)); // 40 cm
+        assertEquals(HALT, fahrt.entscheide(0, 100, 3200));    // 45 cm
+        assertEquals(GERADE, fahrt.entscheide(0, 99.99f, 3300));
+    }
+
+    @Test
     public void missingBallOrCalibrationMeansStop() {
         assertEquals(HALT, folgen.entscheide(0, 0, 3000));
         assertEquals(HALT, drehen.entscheide(1, 0, 3000));
