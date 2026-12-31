@@ -1,63 +1,88 @@
 # ARP – Android Robotic Project
 
-## Aktueller Entwicklungsstand · 31.12.2026
+Autonome Ballverfolgung für einen Kettenroboter (**mBot Ranger** mit **Open Robotic Board / ORB**) gesteuert über ein Android-Smartphone — entstanden im Rahmen des **Android Robotic Project (ARP)** an der Hochschule Bonn-Rhein-Sieg (H-BRS).
 
-**[BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL)** ist der aktuelle, vollständige Stand der Android-App (**ARP Ballverfolgung**, Material-3-Oberfläche, Tutorial, Simulation, Trockentest, 360°-Suche, Einmal-/Dauerverfolgung und Anleitung in `BALLVERFOLGUNG-FINAL/docs/`).
+Die Rückkamera des Smartphones erkennt einen roten Ball mithilfe von HSV-Farbfilterung und OpenCV-Konturanalyse, schätzt den Abstand über eine kalibrierbare Referenzgröße und berechnet die Geschwindigkeiten der linken (`M1`) und rechten (`M4`) Kette. Die Befehle werden per Bluetooth an das ORB übertragen — oder im Debug-Build komplett ohne Roboter in der eingebauten Simulation getestet.
 
-### Schnellstart in Android Studio
+---
 
-1. Repository klonen oder als ZIP herunterladen und entpacken.
-2. In Android Studio den Unterordner **`BALLVERFOLGUNG-FINAL`** öffnen.
-3. Gradle synchronisieren (JDK 21 und Android SDK 36 verwenden).
-4. Android-Handy oder Emulator auswählen und **`app`** starten.
-
-Weitere Details stehen in [BALLVERFOLGUNG-FINAL/README.md](BALLVERFOLGUNG-FINAL/README.md) und [BALLVERFOLGUNG-FINAL/BALLSIMULATION.md](BALLVERFOLGUNG-FINAL/BALLSIMULATION.md).
-
-**Geprüft am 31.12.2026** · Debug-Build (`:app:assembleDebug`) und 24 lokale Unit-Tests (`:app:testDebugUnitTest`) im frischen Stand bestanden. Die Prüfung am Fahrzeug steht aus. [Aufgabenplan für Roman und Daniel](PROJEKTPLAN.md)
-
-Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB).
-
-**[ARP-Android-Test](ARP-Android-Test)** bleibt als virtueller Fahrtest-Einstieg erhalten. **[AKTUELLES-PROJEKT](AKTUELLES-PROJEKT)** bleibt als bisherige gemeinsame App erhalten. Die folgenden Abschnitte beschreiben diese frühere Version mit automatischer Ausrichtung.
-
-## Was schon funktioniert
-
-- Vier Richtungstasten: halten zum Fahren, loslassen zum Stoppen.
-- Joystick für Geschwindigkeit und Drehen: gedrückt halten, Loslassen stoppt.
-- Bluetooth-Verbindung zum ORB: M1 links, M4 rechts.
-- Livebild der Handykamera in einer eigenen Ansicht.
-- Rote Pixel erkennen und den größten ausreichend runden Ballkandidaten mit Mittelpunkt und Durchmesser markieren.
-- Beim Öffnen der Kamera stoppt die Fahrt. Nach dem Zurückwechseln bleibt der Roboter stehen.
-- Optional am Ball ausrichten: langsam links/rechts drehen und innerhalb der Bildmitte stoppen.
-
-Die HSV-Farbprüfung bleibt erhalten. OpenCV prüft die Konturen der Farbmaske auf Kreisförmigkeit über 0,85 und mindestens 200 Pixel² Fläche. Von den passenden Kandidaten wird der größte ausgewählt. Das ist eine einfache Formprüfung: Eine rote kreisförmige Scheibe kann ebenfalls passen. Nur der bewusst eingeschaltete Modus **Am Ball ausrichten** darf Drehbefehle auslösen. Er stoppt in der Bildmitte oder ohne erkannten Ball; vorwärts fährt der Roboter dabei nicht. Kamera und Fahrt müssen auf dem verwendeten Handy mit dem Roboter geprüft werden.
-
-## Frühere Version AKTUELLES-PROJEKT in Android Studio öffnen
-
-1. Repository klonen oder herunterladen.
-2. Den Unterordner **AKTUELLES-PROJEKT** öffnen.
-3. Gradle synchronisieren; JDK 21 und Android SDK 36 verwenden.
-4. Handy per USB verbinden und **app** starten.
-5. Auf dem Handy **Roboter 4 Tasten** öffnen.
-
-Die [App-Anleitung](AKTUELLES-PROJEKT/README.md) erklärt Bedienung, Code, Motorberechnung und Gerätetests.
-
-## Wo steht was?
+## Projektstruktur
 
 | Pfad | Inhalt |
 | --- | --- |
-| [AKTUELLES-PROJEKT/](AKTUELLES-PROJEKT) | Aktuelle gemeinsame App. |
-| [MainActivity2.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/MainActivity2.java) | Fahrbuttons, Joystick, Bluetooth und Wechsel zur Kamera. |
-| [DriveMixer.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/DriveMixer.java) | Joystickwerte in Geschwindigkeiten der beiden Ketten umrechnen. |
-| [DrivePadView.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/DrivePadView.java) | Joystick zeichnen. |
-| [CameraPreviewController.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/CameraPreviewController.java) | Kameravorschau öffnen und schließen. |
-| [BildAnalyse.java](AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/BildAnalyse.java) | Pixelrechnung und Markierung des roten Objekts. |
-| `AKTUELLES-PROJEKT/app/src/main/java/com/hbrs/ORB/` | Kommunikation mit dem Board. |
-| `ButtonDemo/`, `Fernsteuerung-2026-11-23/` | Frühere Versionen; bei der Zusammenführung unverändert gelassen. |
-| [PROJEKTPLAN.md](PROJEKTPLAN.md) | Arbeitsteilung, offene Tests und Abgabe. |
-| Die beiden ZIP-Dateien | Frühere Projektstände und Kursmaterial. |
+| [`BALLVERFOLGUNG-FINAL/`](BALLVERFOLGUNG-FINAL/) | Aktuelles, startfertiges Android-Studio-Projekt (**ARP Ballverfolgung**) inkl. Gradle-Wrapper, Unit-Tests, Debug-Simulation und App-Anleitung |
+| [`docs/`](docs/) | Ablageort für Projektdokumentation, PDFs, Berichte und weitere Unterlagen (wird laufend ergänzt) |
+| [`LICENSE`](LICENSE) | MIT-Lizenz |
 
-## Weiterarbeiten
+---
 
-Neue Funktionen auf einem Branch entwickeln, prüfen und anschließend in die gemeinsame App übernehmen. Die alten Ordner dienen als Vergleich; neue Änderungen zur Ballverfolgung gehören nach `BALLVERFOLGUNG-FINAL`. Der [frühere ML-Entwurf](docs/Projektplan-2026-11-18.md) bleibt als historische Planung erhalten.
+## Schnellstart in Android Studio
 
-Die ORB-Klassen stammen aus dem Kursmaterial von Thomas Breuer. Herkunftshinweise stehen in den Dateien. [MIT-Lizenz](LICENSE)
+### Voraussetzungen
+
+- **Android Studio** (mit Android SDK **36**)
+- **JDK 21** (wichtig für Gradle 8.13; unter *Settings → Build, Execution, Deployment → Build Tools → Gradle* prüfen)
+- Android-Smartphone (ab Android 6.0 / API 23) **oder** Android-Emulator
+
+### In 4 Schritten starten
+
+1. **Repository herunterladen** — entweder per Git klonen (`git clone https://github.com/romwo32/ARP.git`) oder über **Code → Download ZIP** herunterladen und entpacken.
+2. **Projekt öffnen** — in Android Studio **File → Open** wählen und den Ordner **`BALLVERFOLGUNG-FINAL`** öffnen.
+3. **Gradle synchronisieren** — warten, bis Gradle CameraX und OpenCV 4.13.0 heruntergeladen und das Projekt synchronisiert hat.
+4. **App starten** — Smartphone oder Emulator auswählen und **`app` ▶** starten.
+
+> **Kein Roboter zur Hand?** Im **Debug-Build** stehen direkt auf der Startseite unter **Simulation** drei Testmodi bereit:
+> - **Steuerung simulieren** (Joystick & Tasten auf virtuellem Testfeld)
+> - **Ballverfolgung simulieren** (komplette Bildanalyse- & Fahrpipeline im virtuellen Testfeld)
+> - **Handykamera ohne Roboter testen** (echte Kamera + virtuelles ORB mit Paketmonitor)
+
+---
+
+## Funktionsumfang der App
+
+- **Manuelle Steuerung:** Richtungstasten und Joystick (`DriveMixer` / `DrivePadView`), sofortiger Stopp beim Loslassen, einstellbares Fahrtempo (`0,5×` bis `1,5×`) sowie Richtungstausch für Montageanpassungen.
+- **Autonome Ballverfolgung:** HSV-Farbmaske + 3×3-Medianfilter + OpenCV-Kontur- und Kreisfaktorprüfung (`> 0,85`, mindestens `200 px²`), Auswahl des rundesten Kandidaten ohne Randanschnitt.
+- **Abstandskalibrierung & Fahrmodi:** Referenzmessung am gewünschten Stoppabstand, 15-Sekunden-Einspann-Timer, Wahl zwischen **Einmal hinfahren** (5 s Zielhalt) und **Weiter verfolgen** (mit Hysterese und Stillstandserkennung).
+- **360°-Rundumsuche & Sicherheit:** Automatische Suchdrehung bei Ballverlust über den Android-Drehsensor (`Game Rotation Vector`), automatischer Stopp bei Bildausfall (`> 500 ms`), Fokusverlust oder Verbindungsabbruch.
+- **Benutzeroberfläche:** Material-3-Design, interaktives In-App-Tutorial und Sprachumschaltung (**Deutsch / Englisch**).
+
+---
+
+## Dokumentation & Unterlagen
+
+### Bereits im Repository
+
+- **App-Handbuch (Markdown):** [`BALLVERFOLGUNG-FINAL/README.md`](BALLVERFOLGUNG-FINAL/README.md)
+- **Simulation, Architektur & Testprotokoll:** [`BALLVERFOLGUNG-FINAL/BALLSIMULATION.md`](BALLVERFOLGUNG-FINAL/BALLSIMULATION.md)
+- **App-Anleitung als PDF / DOCX:** [`BALLVERFOLGUNG-FINAL/docs/ARP-Ballverfolgung-Anleitung.pdf`](BALLVERFOLGUNG-FINAL/docs/ARP-Ballverfolgung-Anleitung.pdf) · [`ARP-Ballverfolgung-Anleitung.docx`](BALLVERFOLGUNG-FINAL/docs/ARP-Ballverfolgung-Anleitung.docx)
+- **Tutorial-Screenshots:** [`BALLVERFOLGUNG-FINAL/docs/ARP-Tutorial-Screenshots.zip`](BALLVERFOLGUNG-FINAL/docs/ARP-Tutorial-Screenshots.zip)
+
+### Projektdokumentation & weitere PDFs
+
+Weitere Projektdokumente (Abschlussbericht, PDFs, Konstruktions- und Versuchsbelege) werden im Ordner [`docs/`](docs/) abgelegt.
+
+---
+
+## Build & Tests (Kommandozeile)
+
+Im Ordner `BALLVERFOLGUNG-FINAL` mit **JDK 21**:
+
+```powershell
+# Windows (PowerShell)
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+```
+
+```bash
+# macOS / Linux
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+Die erzeugte Debug-APK liegt anschließend unter `BALLVERFOLGUNG-FINAL/app/build/outputs/apk/debug/app-debug.apk`.
+
+---
+
+## Hinweise & Lizenz
+
+- Die ORB-Kommunikationsklassen unter `BALLVERFOLGUNG-FINAL/app/src/main/java/com/hbrs/ORB/` stammen aus dem Kursmaterial von Prof. Dr. Thomas Breuer (Herkunftshinweise stehen in den jeweiligen Quelldateien).
+- Frühere Entwicklungsstände und Archivdateien wurden aus dem aktuellen Branch entfernt, bleiben aber über die Git-Historie vollständig erhalten.
+- Lizenz: [MIT-Lizenz](LICENSE)

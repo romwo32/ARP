@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<lint>
-    <!-- Nur in der Test-App. Der Bluetooth-Knopf der unveränderten MainActivity2
-         wird entfernt und der Test bekommt bewusst keine Bluetooth-Rechte. -->
-    <issue id="MissingPermission">
-        <ignore regexp="Missing permissions required by BluetoothAdapter\.getBondedDevices: android\.permission\.BLUETOOTH_CONNECT"/>
-        <ignore regexp="Missing permissions required by BluetoothDevice\.getName: android\.permission\.BLUETOOTH_CONNECT"/>
-    </issue>
-</lint>
