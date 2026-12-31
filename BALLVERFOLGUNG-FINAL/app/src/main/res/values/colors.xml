@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_light">#F4F7F9</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="bg_dark">#111214</color>
+    <color name="surface_dark_elevated">#1F2125</color>
+    <color name="pastel_blue">#96DCF8</color>
+    <color name="pastel_mint">#8BF2C4</color>
+    <color name="pastel_pink">#FBC3E6</color>
+    <color name="stroke_light">#E3E7EC</color>
+    <color name="ink_muted">#545F6C</color>
+    <color name="stop_red">#D93848</color>
+    <color name="transparent">#00000000</color>
+</resources>

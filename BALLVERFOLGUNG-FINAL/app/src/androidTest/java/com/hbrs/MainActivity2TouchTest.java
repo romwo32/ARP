@@ -27,6 +27,7 @@ import java.nio.ByteOrder;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class MainActivity2TouchTest {
@@ -43,7 +44,7 @@ public class MainActivity2TouchTest {
     private View right;
     private DrivePadView pad;
     private int driveSpeed, turnSpeed;
-    private View align, follow, stop;
+    private View follow, stop;
     private BallModus modus;
     private volatile boolean connected = true;
     private long downTime;
@@ -54,18 +55,22 @@ public class MainActivity2TouchTest {
                 new Intent(instrumentation.getTargetContext(), MainActivity2.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         instrumentation.waitForIdleSync();
+        instrumentation.runOnMainSync(() -> {
+            com.google.android.material.bottomnavigation.BottomNavigationView navigation =
+                    activity.findViewById(R.id.bottom_nav);
+            navigation.setSelectedItemId(R.id.nav_drive);
+        });
+        instrumentation.waitForIdleSync();
         forward = activity.findViewById(R.id.forward);
         reverse = activity.findViewById(R.id.reverse);
         left = activity.findViewById(R.id.left);
         right = activity.findViewById(R.id.right);
         pad = activity.findViewById(R.id.drive_pad);
-        align = activity.findViewById(R.id.align_ball);
         follow = activity.findViewById(R.id.follow_ball);
         stop = activity.findViewById(R.id.stop);
         Field feld = MainActivity2.class.getDeclaredField("ballModus");
         feld.setAccessible(true);
         modus = (BallModus) feld.get(activity);
-        assertFalse(align.isEnabled());
         assertFalse(follow.isEnabled());
         Field speedField = MainActivity2.class.getDeclaredField("DRIVE_SPEED");
         speedField.setAccessible(true);
@@ -82,7 +87,9 @@ public class MainActivity2TouchTest {
         // Der Test liest die ORB-Pakete selbst, deshalb zuerst den Sendethread beenden.
         Field orbField = MainActivity2.class.getDeclaredField("orb");
         orbField.setAccessible(true);
-        orb = (ORB) orbField.get(activity);
+        assertNull(orbField.get(activity));
+        orb = new ORB(activity);
+        orbField.set(activity, orb);
         orb.close();
         Field threadField = ORB.class.getDeclaredField("mainThread");
         threadField.setAccessible(true);
@@ -420,7 +427,7 @@ public class MainActivity2TouchTest {
         expectNoMoreCommands();
         instrumentation.runOnMainSync(() -> {
             assertFalse(automationIsActive());
-            assertFalse(align.isEnabled());
+            assertFalse(follow.isEnabled());
         });
     }
 
@@ -457,7 +464,7 @@ public class MainActivity2TouchTest {
             connected = false;
             notifyBall(true, -0.6f);
             assertFalse(automationIsActive());
-            assertFalse(align.isEnabled());
+            assertFalse(follow.isEnabled());
             assertFalse(pad.isEnabled());
         });
         expectStopped();
@@ -472,7 +479,7 @@ public class MainActivity2TouchTest {
         expectStopped();
         instrumentation.runOnMainSync(() -> {
             assertFalse(automationIsActive());
-            assertFalse(align.isEnabled());
+            assertFalse(follow.isEnabled());
         });
         ballFrame(true, -0.6f);
         expectNoMoreCommands();
@@ -496,11 +503,11 @@ public class MainActivity2TouchTest {
     public void alignmentCannotStartWithoutFramesOrConnection() {
         showFakeCamera();
         instrumentation.runOnMainSync(() -> {
-            align.performClick();
+            follow.performClick();
             assertFalse(automationIsActive());
             connected = false;
             notifyBall(true, -0.6f);
-            align.performClick();
+            follow.performClick();
             assertFalse(automationIsActive());
         });
         expectNoMoreCommands();
@@ -556,12 +563,18 @@ public class MainActivity2TouchTest {
         return activity.findViewById(R.id.drive_state).getKeepScreenOn();
     }
 
+    private void kalibrieren() {
+        activity.findViewById(R.id.recalibrate).performClick();
+        activity.findViewById(R.id.reference).performClick();
+        assertTrue(follow.isEnabled());
+    }
+
     private void startAlignment() {
         showFakeCamera();
         ballFrame(true, 0);
         instrumentation.runOnMainSync(() -> {
-            assertTrue(align.isEnabled());
-            align.performClick();
+            kalibrieren();
+            follow.performClick();
             assertTrue(automationIsActive());
         });
         expectMotorCommand(0, 0);
@@ -590,17 +603,16 @@ public class MainActivity2TouchTest {
         ballFrame(true, 0);
         instrumentation.runOnMainSync(() -> {
             assertFalse(follow.isEnabled());
-            activity.findViewById(R.id.reference).performClick();
-            assertTrue(follow.isEnabled());
+            kalibrieren();
             follow.performClick();
         });
         expectMotorCommand(0, 0);
         countdown();
-        ballFrame(true, 0);
+        instrumentation.runOnMainSync(() -> modus.neuesBild(0, 40, SystemClock.elapsedRealtime()));
         expectMotorCommand(-350, 350);
-        ballFrame(true, -0.2f);
+        instrumentation.runOnMainSync(() -> modus.neuesBild(-0.2f, 40, SystemClock.elapsedRealtime()));
         expectMotorCommand(-175, 350);
-        instrumentation.runOnMainSync(() -> modus.neuesBild(0, 100, SystemClock.elapsedRealtime()));
+        ballFrame(true, 0);
         expectMotorCommand(0, 0);
         ballFrame(false, 0);
         expectStopped();
@@ -612,7 +624,10 @@ public class MainActivity2TouchTest {
     public void stopDuringCountdownCancelsStart() {
         showFakeCamera();
         ballFrame(true, 0);
-        instrumentation.runOnMainSync(() -> align.performClick());
+        instrumentation.runOnMainSync(() -> {
+            kalibrieren();
+            follow.performClick();
+        });
         expectMotorCommand(0, 0);
         instrumentation.runOnMainSync(() -> stop.performClick());
         expectStopped();

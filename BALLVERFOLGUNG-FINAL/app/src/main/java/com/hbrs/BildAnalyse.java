@@ -48,33 +48,43 @@ final class BildAnalyse implements ImageAnalysis.Analyzer {
             if (!aktiv || bildWartet) return;
             Bitmap original = bild.toBitmap();
             Bitmap bm = original.isMutable() ? original : original.copy(Bitmap.Config.ARGB_8888, true);
-            int w = bm.getWidth();
-            int h = bm.getHeight();
-            if (pixels.length != w * h) {
-                pixels = new int[w * h];
-                maske = new byte[w * h];
-            }
-
-            bm.getPixels(pixels, 0, w, 0, 0, w, h);
-            farbe.farbmaske(pixels, maske, maskeZeigen);
-            BallErkennung.Ball ball = BallErkennung.rundesterBall(maske, w, h);
-            if (maskeZeigen) bm.setPixels(pixels, 0, w, 0, 0, w, h);
-            markieren(bm, ball);
-
-            // Höchstens ein fertiges Bild wartet auf die Anzeige.
-            bildWartet = true;
-            activity.runOnUiThread(() -> zeigeBild(bm, ball, bildZeit));
+            verarbeite(bm, bildZeit);
         } catch (RuntimeException fehler) {
-            Log.w("BildAnalyse", "Bildverarbeitung fehlgeschlagen", fehler);
-            activity.runOnUiThread(() -> {
-                if (aktiv) {
-                    ausgabe.setImageDrawable(null);
-                    listener.neuesBild(0, 0, -1);
-                }
-            });
+            bildFehler(fehler);
         } finally {
             bild.close();
         }
+    }
+
+    // Beide Bildquellen liefern ein beschreibbares RGB-Bild auf einem Arbeitsthread.
+    void verarbeite(Bitmap bm, long bildZeit) {
+        if (!aktiv || bildWartet) return;
+        int w = bm.getWidth();
+        int h = bm.getHeight();
+        if (pixels.length != w * h) {
+            pixels = new int[w * h];
+            maske = new byte[w * h];
+        }
+
+        bm.getPixels(pixels, 0, w, 0, 0, w, h);
+        farbe.farbmaske(pixels, maske, maskeZeigen);
+        BallErkennung.Ball ball = BallErkennung.rundesterBall(maske, w, h);
+        if (maskeZeigen) bm.setPixels(pixels, 0, w, 0, 0, w, h);
+        markieren(bm, ball);
+
+        // Höchstens ein fertiges Bild wartet auf die Anzeige.
+        bildWartet = true;
+        activity.runOnUiThread(() -> zeigeBild(bm, ball, bildZeit));
+    }
+
+    void bildFehler(RuntimeException fehler) {
+        Log.w("BildAnalyse", "Bildverarbeitung fehlgeschlagen", fehler);
+        activity.runOnUiThread(() -> {
+            if (aktiv) {
+                ausgabe.setImageDrawable(null);
+                listener.neuesBild(0, 0, -1);
+            }
+        });
     }
 
     private void markieren(Bitmap bm, BallErkennung.Ball ball) {

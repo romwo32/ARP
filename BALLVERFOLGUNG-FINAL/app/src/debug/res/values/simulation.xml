@@ -1,0 +1,30 @@
+<resources>
+    <string name="simulation_title">Simulation</string>
+    <string name="manual_sim">Steuerung simulieren</string>
+    <string name="dry_mode">Handykamera ohne Roboter testen</string>
+    <string name="preview_no_board">Zum Testen ohne Roboter wähle auf der Startseite „Handykamera ohne Roboter testen“. Hier kannst du schon den Abstand ausprobieren.</string>
+    <string name="camera_missing">Keine Rückkamera verfügbar. Wähle auf der Startseite „Ballverfolgung simulieren“ oder starte die App auf einem Gerät mit Rückkamera.</string>
+    <string name="need_board">Verbinde auf der Startseite den Roboter oder wähle „Handykamera ohne Roboter testen“. Speichere dann den Abstand erneut.</string>
+    <item type="id" name="sim_feld" />
+    <item type="id" name="sim_ball" />
+    <item type="id" name="sim_stoerung" />
+    <item type="id" name="orb_monitor" />
+    <string name="open_simulation">Ballverfolgung simulieren</string>
+    <string name="robot_busy">Beende zuerst die Fahrt und tippe auf „Roboter trennen“.</string>
+    <string name="hide_ball">Ball aus</string>
+    <string name="show_sim_ball">Ball ein</string>
+    <string name="distractors">Störobjekte</string>
+    <string name="reset_scene">Startbild</string>
+    <string name="field_hint">Testfeld. Ins Feld tippen oder den roten Ball ziehen.</string>
+    <string name="virtual_status">Virtuelles ORB aktiv · ohne Bluetooth</string>
+    <string name="monitor_title">%1$s · ohne Bluetooth</string>
+    <string name="dry_run">TROCKENTEST</string>
+    <string name="simulation_label">SIMULATION</string>
+    <string name="manual_label">MANUELL</string>
+    <string name="phase_stopped">GESTOPPT</string>
+    <string name="phase_mount">EINSPANNEN</string>
+    <string name="phase_search">SUCHE</string>
+    <string name="phase_align">AUSRICHTEN</string>
+    <string name="phase_track">VERFOLGEN</string>
+    <string name="phase_target">ZIEL_HALT</string>
+</resources>

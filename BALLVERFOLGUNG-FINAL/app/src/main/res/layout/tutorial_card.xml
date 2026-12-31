@@ -1,0 +1,25 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/bg_row" android:scrollbars="none">
+    <LinearLayout style="@style/RobotColumn" android:padding="18dp">
+        <TextView android:id="@+id/tour_progress" style="@style/Text.Robot.Pill"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:background="@drawable/bg_tile" android:backgroundTint="@color/pastel_mint"
+            android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="5dp" android:paddingBottom="5dp" />
+        <TextView android:id="@+id/tour_title" style="@style/Text.Robot.SectionTitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" />
+        <TextView android:id="@+id/tour_text" style="@style/Text.Robot.Body"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:gravity="center_vertical">
+            <com.google.android.material.button.MaterialButton android:id="@+id/tour_end"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:paddingStart="6dp" android:paddingEnd="6dp" android:text="@string/tour_end" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/tour_next"
+                style="@style/Widget.Robot.Button.Pill"
+                android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="wrap_content"
+                android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/tour_next" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

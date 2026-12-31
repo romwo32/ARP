@@ -69,7 +69,7 @@ public class BallErkennungTest {
 
     @Test
     public void fullFrameToMotorCommandsUnderDifferentLighting() {
-        BallFahrt fahrt = new BallFahrt(true, 80, 0);
+        BallFahrt fahrt = new BallFahrt(BallFahrt.Modus.VERFOLGEN, 80, 0);
         for (int rot : new int[]{65, 140, 255}) {
             assertEquals(BallFahrt.Befehl.LINKS, szene(fahrt, 100, 25, rot));
             assertEquals(BallFahrt.Befehl.KURVE_LINKS, szene(fahrt, 250, 25, rot));
@@ -95,8 +95,8 @@ public class BallErkennungTest {
         BallErkennung.Ball ball = BallErkennung.rundesterBall(maske, 640, 480);
         if (rot <= 50) assertNull(ball);
         else assertNotNull(ball);
-        if (ball == null) return fahrt.entscheide(0, 0, 3500);
-        return fahrt.entscheide(2 * ball.mitteX / 640 - 1, ball.durchmesser, 3500);
+        if (ball == null) return fahrt.entscheide(0, 0, BallFahrt.COUNTDOWN_MS + 500);
+        return fahrt.entscheide(2 * ball.mitteX / 640 - 1, ball.durchmesser, BallFahrt.COUNTDOWN_MS + 500);
     }
 
     @Test

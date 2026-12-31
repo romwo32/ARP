@@ -1,0 +1,14 @@
+<resources>
+    <string name="tour_progress">Step %1$d of %2$d</string>
+    <string name="tour_connect">Connect your paired robot via Bluetooth here. Skip this step if you are using the simulation.</string>
+    <string name="tour_drive">Drag the joystick or hold a direction button. Release to stop the robot.</string>
+    <string name="tour_track">Point the camera at the red ball and save the stopping distance. Then choose a tracking mode and start the timer.</string>
+    <string name="tour_sim">Try the joystick on the practice field or let the robot follow the ball. The real motors stay off.</string>
+    <string name="tour_settings">Adjust the speed, camera view and track directions here. Next, take a look at the settings.</string>
+    <string name="tour_speed">1.0× is the default speed. The slider controls both manual driving and ball tracking. Your setting is saved when you close the app.</string>
+    <string name="tour_image">If the phone is upside down, rotate the image and steering together. The second option shows which areas the app detects as red.</string>
+    <string name="tour_simulation">Simulation</string>
+    <string name="tour_end">End tour</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_done">Done</string>
+</resources>

@@ -69,6 +69,9 @@ public class ORB_RemoteBT extends ORB_Remote
         return( isConnected );
     }
 
+    // Der echte Funk-Thread holt die Werte über updateOut selbst ab.
+    public void motorwerteBereit() {}
+
     //---------------------------------------------------------------
 
     //---------------------------------------------------------------

@@ -44,10 +44,19 @@ public class ORB extends ORB_RemoteHandler implements Runnable
     volatile boolean runMainThread = false;
 
     //---------------------------------------------------------------
+    public interface Transport {
+        ORB_RemoteBT erstellen(ORB board);
+    }
+
+    // Ein synchroner Transport benötigt weder USB-Zugriff noch den Funk-Thread.
+    public ORB(Transport transport) {
+        orb_USB = new ORB_RemoteUSB(this);
+        orb_BT = transport.erstellen(this);
+    }
+
     public ORB( Activity parent )
     {
-        orb_USB = new ORB_RemoteUSB(this);
-        orb_BT = new ORB_RemoteBT(this);
+        this(ORB_RemoteBT::new);
 
         mainThread = new Thread(this);
 

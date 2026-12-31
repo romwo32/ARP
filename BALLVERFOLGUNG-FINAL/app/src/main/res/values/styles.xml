@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RobotApp" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg_light</item>
+        <item name="colorSurface">@color/surface_white</item>
+        <item name="colorOnSurface">@color/bg_dark</item>
+        <item name="colorOnSurfaceVariant">@color/ink_muted</item>
+        <item name="colorPrimary">@color/bg_dark</item>
+        <item name="colorOnPrimary">@color/surface_white</item>
+        <item name="colorSecondary">@color/pastel_blue</item>
+        <item name="colorOnSecondary">@color/bg_dark</item>
+        <item name="colorSecondaryContainer">@color/pastel_blue</item>
+        <item name="colorOnSecondaryContainer">@color/bg_dark</item>
+        <item name="colorOutline">@color/stroke_light</item>
+        <item name="android:statusBarColor">@color/transparent</item>
+        <item name="android:navigationBarColor">@color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+    </style>
+
+    <!-- Shapes: extra-chunky cards & true pills -->
+    <style name="Shape.Robot.Card" parent="ShapeAppearance.Material3.Corner.ExtraLargeIncreased">
+        <item name="cornerSize">@dimen/card_radius</item>
+    </style>
+
+    <style name="Shape.Robot.Pill" parent="ShapeAppearance.Material3.Corner.Full" />
+
+    <style name="Shape.Robot.NavBadge" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <!-- Typography -->
+    <style name="Text.Robot.Heading" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/bg_dark</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <style name="Text.Robot.SectionTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/bg_dark</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="Text.Robot.CardTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/bg_dark</item>
+    </style>
+
+    <style name="Text.Robot.CardTitle.Light" parent="Text.Robot.CardTitle">
+        <item name="android:textColor">@color/surface_white</item>
+    </style>
+
+    <style name="Text.Robot.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/ink_muted</item>
+    </style>
+
+    <style name="Text.Robot.Pill" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/bg_dark</item>
+    </style>
+
+    <!-- Flat card variants (zero shadow, no layout_margin in styles) -->
+    <style name="Widget.Robot.Card.White" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/surface_white</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">@dimen/stroke_width</item>
+        <item name="strokeColor">@color/stroke_light</item>
+        <item name="shapeAppearanceOverlay">@style/Shape.Robot.Card</item>
+    </style>
+
+    <style name="Widget.Robot.Card.Dark" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/bg_dark</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="shapeAppearanceOverlay">@style/Shape.Robot.Card</item>
+    </style>
+
+    <style name="Widget.Robot.Card.Hero" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/pastel_mint</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="shapeAppearanceOverlay">@style/Shape.Robot.Card</item>
+    </style>
+
+    <!-- Primary pill button (White on Dark / Dark on Light) -->
+    <style name="Widget.Robot.Button.Pill" parent="Widget.Material3.Button">
+        <item name="shapeAppearanceOverlay">@style/Shape.Robot.Pill</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.Robot.Button.Pill.Pastel" parent="Widget.Robot.Button.Pill">
+        <item name="backgroundTint">@color/pastel_blue</item>
+        <item name="android:textColor">@color/bg_dark</item>
+    </style>
+
+    <style name="Widget.Robot.Button.Pill.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="shapeAppearanceOverlay">@style/Shape.Robot.Pill</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/bg_dark</item>
+        <item name="backgroundTint">@color/surface_white</item>
+        <item name="strokeColor">@color/stroke_light</item>
+        <item name="strokeWidth">@dimen/stroke_width</item>
+    </style>
+
+    <style name="Widget.Robot.Button.Circle" parent="Widget.Material3.Button.IconButton.Filled">
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="backgroundTint">@color/pastel_blue</item>
+        <item name="iconTint">@color/bg_dark</item>
+        <item name="iconSize">20dp</item>
+        <item name="shapeAppearanceOverlay">@style/Shape.Robot.Pill</item>
+    </style>
+
+    <!-- Bottom Navigation active badge -->
+    <style name="Widget.Robot.BottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/surface_white</item>
+        <item name="elevation">0dp</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.Robot.NavIndicator</item>
+        <item name="itemIconTint">@color/nav_item_tint</item>
+        <item name="itemTextColor">@color/nav_item_tint</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+
+    <style name="Widget.Robot.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/pastel_blue</item>
+        <item name="android:width">60dp</item>
+        <item name="android:height">32dp</item>
+        <item name="shapeAppearance">@style/Shape.Robot.NavBadge</item>
+    </style>
+    <style name="RobotColumn">
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+    <style name="RobotRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:background">@drawable/bg_row</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="RobotSection" parent="Text.Robot.SectionTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">22dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+    </style>
+    <style name="RobotCheck">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/bg_dark</item>
+    </style>
+</resources>

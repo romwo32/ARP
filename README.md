@@ -1,18 +1,23 @@
 # ARP – Android Robotic Project
 
-## Aktueller Entwicklungsstand · 30.12.2026
+## Aktueller Entwicklungsstand · 31.12.2026
 
-**[ARP-Android-Test](ARP-Android-Test)** ist der Ausgangspunkt für die weitere Entwicklung des virtuellen Fahrtests. Das ganze Repository klonen und in Android Studio den Ordner `ARP-Android-Test` öffnen. Das Modul **handy** auf einem virtuellen Android-Gerät starten. Die Startklasse heißt `TestActivity`.
+**[BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL)** ist der aktuelle, vollständige Stand der Android-App (**ARP Ballverfolgung**, Material-3-Oberfläche, Tutorial, Simulation, Trockentest, 360°-Suche, Einmal-/Dauerverfolgung und Anleitung in `BALLVERFOLGUNG-FINAL/docs/`).
 
-Der Roboter folgt dem Ball ohne Countdown, sucht ihn bei Verlust bis zu 360° und hält nach einer erfolglosen Runde an. Diese Erweiterungen laufen im Fahrtest. Die gemeinsame Android-App liegt in [BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL). Beide Ordner zusammen behalten.
+### Schnellstart in Android Studio
 
-**Geprüft am 30.12.2026** · Debug-Build und lokale Tests. Die Prüfung am Fahrzeug steht aus. [Aufgabenplan für Roman und Daniel](PROJEKTPLAN.md)
+1. Repository klonen oder als ZIP herunterladen und entpacken.
+2. In Android Studio den Unterordner **`BALLVERFOLGUNG-FINAL`** öffnen.
+3. Gradle synchronisieren (JDK 21 und Android SDK 36 verwenden).
+4. Android-Handy oder Emulator auswählen und **`app`** starten.
+
+Weitere Details stehen in [BALLVERFOLGUNG-FINAL/README.md](BALLVERFOLGUNG-FINAL/README.md) und [BALLVERFOLGUNG-FINAL/BALLSIMULATION.md](BALLVERFOLGUNG-FINAL/BALLSIMULATION.md).
+
+**Geprüft am 31.12.2026** · Debug-Build (`:app:assembleDebug`) und 24 lokale Unit-Tests (`:app:testDebugUnitTest`) im frischen Stand bestanden. Die Prüfung am Fahrzeug steht aus. [Aufgabenplan für Roman und Daniel](PROJEKTPLAN.md)
 
 Ein Android-Handy steuert über Bluetooth einen Kettenroboter mit Open Robotic Board (ORB).
 
-**[BALLVERFOLGUNG-FINAL](BALLVERFOLGUNG-FINAL)** ist die separat installierbare Version zum Testen der autonomen Fahrt. Sie wählt den rundesten roten Kandidaten, schätzt den Abstand nach einer Messung bei 50 cm und folgt dem Ball. [Zur Anleitung und zum Testablauf](BALLVERFOLGUNG-FINAL/README.md)
-
-**[AKTUELLES-PROJEKT](AKTUELLES-PROJEKT)** bleibt als bisherige gemeinsame App erhalten. Die folgenden Abschnitte beschreiben diese Version mit automatischer Ausrichtung.
+**[ARP-Android-Test](ARP-Android-Test)** bleibt als virtueller Fahrtest-Einstieg erhalten. **[AKTUELLES-PROJEKT](AKTUELLES-PROJEKT)** bleibt als bisherige gemeinsame App erhalten. Die folgenden Abschnitte beschreiben diese frühere Version mit automatischer Ausrichtung.
 
 ## Was schon funktioniert
 

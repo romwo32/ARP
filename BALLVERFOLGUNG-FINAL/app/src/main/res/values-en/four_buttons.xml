@@ -1,0 +1,10 @@
+<resources>
+    <string name="turn_left">Turn left</string>
+    <string name="turn_right">Turn right</string>
+    <string name="connected_controls">Connected. Drag the joystick or hold a direction button. Release to stop.</string>
+    <string name="pad_title">Joystick</string>
+    <string name="pad_description">Move the joystick up to drive forward, down to reverse and sideways to turn. Release to stop.</string>
+    <string name="pad_hint">Drag to drive. Release to stop.</string>
+    <string name="pad_left">Left</string>
+    <string name="pad_right">Right</string>
+</resources>

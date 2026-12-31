@@ -1,0 +1,14 @@
+<resources>
+    <string name="tour_progress">Schritt %1$d von %2$d</string>
+    <string name="tour_connect">Verbinde hier den bereits gekoppelten Roboter per Bluetooth. Für die Simulation überspringst du diesen Schritt.</string>
+    <string name="tour_drive">Ziehe den Joystick oder halte eine Richtungstaste gedrückt. Beim Loslassen hält der Roboter an.</string>
+    <string name="tour_track">Richte die Kamera auf den roten Ball und speichere den Stoppabstand. Wähle dann den Fahrmodus und starte den Timer.</string>
+    <string name="tour_sim">Probiere den Joystick im Testfeld aus oder lass den Roboter dem Ball folgen. Hier bleiben die echten Motoren aus.</string>
+    <string name="tour_settings">Hier stellst du das Fahrtempo, das Kamerabild und die Richtung der Ketten ein. Als Nächstes siehst du die Einstellungen.</string>
+    <string name="tour_speed">1,0× ist das normale Tempo. Der Regler wirkt auf Joystick und Ballverfolgung. Dein Wert bleibt auch nach dem Schließen gespeichert.</string>
+    <string name="tour_image">Wenn das Handy kopfüber sitzt, drehe Bild und Lenkung zusammen. Mit dem zweiten Schalter siehst du, was die App als Rot erkennt.</string>
+    <string name="tour_simulation">Simulation</string>
+    <string name="tour_end">Beenden</string>
+    <string name="tour_next">Weiter</string>
+    <string name="tour_done">Fertig</string>
+</resources>

@@ -1,6 +1,15 @@
 package com.hbrs;
 
 final class DriveMixer {
+    static final int STANDARD_TEMPO = 10;
+
+    static int mitTempo(int wert, int zehntel) {
+        // Betrag runden, damit gegenläufige Ketten auch bei halben Schritten
+        // exakt gleich schnell drehen. Faktor 10 entspricht 1,0×.
+        int faktor = Math.max(5, Math.min(15, zehntel));
+        return Integer.signum(wert) * ((Math.abs(wert) * faktor + 5) / STANDARD_TEMPO);
+    }
+
     static final float DEAD_ZONE = 0.08f;
 
     static float axis(float value) {

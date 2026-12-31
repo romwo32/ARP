@@ -2,89 +2,48 @@ package com.hbrs;
 
 import android.view.View;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.TextView;
-
 import androidx.activity.ComponentActivity;
-import androidx.camera.core.CameraSelector;
-import androidx.camera.core.ImageAnalysis;
-import androidx.camera.lifecycle.ProcessCameraProvider;
-import androidx.core.content.ContextCompat;
-
-import com.google.common.util.concurrent.ListenableFuture;
-
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 final class CameraPreviewController {
     private final ComponentActivity activity;
     private final BildAnalyse.BallListener ballListener;
-    private final ImageView kamerabild;
     private final TextView statusText;
     private final Button erneutButton;
-    private ProcessCameraProvider kamera;
-    private ImageAnalysis analyse;
-    private BildAnalyse bildAnalyse;
     private final ExecutorService bildArbeit = Executors.newSingleThreadExecutor();
-    private boolean sichtbar;
-    private int generation;
+    private BildAnalyse bildAnalyse;
+    private BildQuelle quelle;
 
     CameraPreviewController(ComponentActivity activity, BildAnalyse.BallListener ballListener) {
         this.activity = activity;
         this.ballListener = ballListener;
-        kamerabild = activity.findViewById(R.id.processed_image);
         statusText = activity.findViewById(R.id.camera_status);
         erneutButton = activity.findViewById(R.id.camera_retry);
     }
 
-    void starten(BallErkennung farbe, boolean maske) {
+    void starten(BildQuelle eingang, BallErkennung farbe, boolean maske) {
         stoppen();
-        sichtbar = true;
-        int anlauf = ++generation;
         statusText.setText(R.string.camera_starting);
-        erneutButton.setVisibility(View.GONE);
-
-        ListenableFuture<ProcessCameraProvider> anfrage = ProcessCameraProvider.getInstance(activity);
-        anfrage.addListener(() -> {
-            if (anlauf != generation || !sichtbar || activity.isFinishing() || activity.isDestroyed()) {
-                return;
-            }
-            try {
-                kamera = anfrage.get();
-                analyseStarten(farbe, maske);
-            } catch (Exception fehler) {
-                stoppen();
-                zeigeFehler(R.string.camera_unavailable);
-            }
-        }, ContextCompat.getMainExecutor(activity));
-    }
-
-    private void analyseStarten(BallErkennung farbe, boolean maske) {
-        int drehung = kamerabild.getDisplay().getRotation();
-        bildAnalyse = new BildAnalyse(activity, ballListener, farbe, maske);
-        analyse = new ImageAnalysis.Builder()
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setTargetRotation(drehung)
-                .setOutputImageRotationEnabled(true) // Pixel und Koordinaten stehen aufrecht.
-                .build();
-        analyse.setAnalyzer(bildArbeit, bildAnalyse);
-        kamera.bindToLifecycle(activity, CameraSelector.DEFAULT_BACK_CAMERA, analyse);
-        statusText.setText(R.string.camera_live);
+        fehlerAnsicht(false);
+        quelle = eingang;
+        try {
+            bildAnalyse = new BildAnalyse(activity, ballListener, farbe, maske);
+            quelle.starten(bildArbeit, bildAnalyse,
+                    () -> statusText.setText(R.string.preview_help),
+                    () -> zeigeFehler(R.string.camera_unavailable));
+        } catch (RuntimeException fehler) {
+            android.util.Log.e("Kamera", "Start fehlgeschlagen", fehler);
+            zeigeFehler(R.string.camera_unavailable);
+        }
     }
 
     void stoppen() {
-        sichtbar = false;
-        if (bildAnalyse != null) {
-            bildAnalyse.stoppen();
-            bildAnalyse = null;
-        }
-        if (analyse != null) {
-            analyse.clearAnalyzer();
-            analyse = null;
-        }
-        if (kamera != null) {
-            kamera.unbindAll();
-        }
+        if (bildAnalyse != null) bildAnalyse.stoppen();
+        if (quelle != null) quelle.stoppen();
+        bildAnalyse = null;
+        quelle = null;
     }
 
     void schliessen() {
@@ -93,7 +52,22 @@ final class CameraPreviewController {
     }
 
     void zeigeFehler(int meldung) {
+        stoppen();
         statusText.setText(meldung);
-        erneutButton.setVisibility(View.VISIBLE);
+        fehlerAnsicht(true);
+        if (meldung == R.string.camera_missing) erneutButton.setVisibility(View.GONE);
+    }
+
+    private void fehlerAnsicht(boolean fehler) {
+        erneutButton.setVisibility(fehler ? View.VISIBLE : View.GONE);
+        int sichtbar = fehler ? View.GONE : View.VISIBLE;
+        activity.findViewById(R.id.camera_unavailable_icon).setVisibility(fehler ? View.VISIBLE : View.GONE);
+        activity.findViewById(R.id.processed_image).setVisibility(sichtbar);
+        activity.findViewById(R.id.detection_result).setVisibility(sichtbar);
+        activity.findViewById(R.id.camera_options).setVisibility(sichtbar);
+        if (fehler) {
+            TextView titel = activity.findViewById(R.id.drive_state);
+            titel.setText(R.string.nav_camera);
+        }
     }
 }

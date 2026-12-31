@@ -1,0 +1,26 @@
+<resources>
+    <string name="simulation_title">Simulation</string>
+    <string name="manual_sim">Simulate driving</string>
+    <string name="dry_mode">Test phone camera without robot</string>
+    <string name="preview_no_board">To test without a robot, select “Test phone camera without robot” on the home screen. You can try setting the distance here.</string>
+    <string name="camera_missing">No rear camera available. Select “Simulate ball tracking” on the home screen or use a device with a rear camera.</string>
+    <string name="need_board">On the home screen, connect the robot or select “Test phone camera without robot”. Then save the distance again.</string>
+    <string name="open_simulation">Simulate ball tracking</string>
+    <string name="robot_busy">Stop driving first, then tap “Disconnect robot”.</string>
+    <string name="hide_ball">Hide ball</string>
+    <string name="show_sim_ball">Show ball</string>
+    <string name="distractors">Decoys</string>
+    <string name="reset_scene">Reset</string>
+    <string name="field_hint">Practice field. Tap the field or drag the red ball.</string>
+    <string name="virtual_status">Virtual ORB active · no Bluetooth</string>
+    <string name="monitor_title">%1$s · no Bluetooth</string>
+    <string name="dry_run">DRY RUN</string>
+    <string name="simulation_label">SIMULATION</string>
+    <string name="manual_label">MANUAL</string>
+    <string name="phase_stopped">STOPPED</string>
+    <string name="phase_mount">MOUNTING</string>
+    <string name="phase_search">SEARCHING</string>
+    <string name="phase_align">ALIGNING</string>
+    <string name="phase_track">TRACKING</string>
+    <string name="phase_target">AT TARGET</string>
+</resources>
